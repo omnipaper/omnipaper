@@ -14,7 +14,7 @@
   "dependencies": {
     "@omnipaper/env": "workspace:*",
     "@omnipaper/logger": "workspace:*",
-    "graphile-worker": "0.18.0",
+    "graphile-worker": "0.18.1",
     "zod": "catalog:"
   },
   "devDependencies": {

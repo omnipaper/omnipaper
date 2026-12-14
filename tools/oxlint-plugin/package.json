@@ -12,6 +12,6 @@
     "zod": "catalog:"
   },
   "dependencies": {
-    "@oxlint/plugins": "1.92.0"
+    "@oxlint/plugins": "1.97.0"
   }
 }

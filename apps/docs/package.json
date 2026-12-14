@@ -11,25 +11,24 @@
     "typecheck": "fumadocs-mdx && tsc --noEmit"
   },
   "devDependencies": {
-    "@orama/orama": "3.1.18",
-    "@tailwindcss/postcss": "4.3.2",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/mdx": "2.0.14",
-    "@types/node": "25.9.3",
-    "@types/react": "19.2.17",
-    "@types/react-dom": "19.2.3",
-    "fumadocs-core": "16.10.0",
-    "fumadocs-mdx": "15.0.12",
-    "fumadocs-ui": "16.10.0",
-    "lucide-react": "1.22.0",
-    "next": "16.2.9",
-    "react": "19.2.7",
-    "react-dom": "19.2.7",
-    "serve": "14.2.6",
-    "tailwindcss": "4.3.2",
+    "@types/node": "25.9.13",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "fumadocs-core": "16.20.4",
+    "fumadocs-mdx": "15.6.6",
+    "fumadocs-ui": "16.20.4",
+    "lucide-react": "1.89.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "serve": "14.2.8",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3"
   },
   "dependencies": {
-    "@openpanel/nextjs": "1.5.1"
+    "@openpanel/nextjs": "1.6.0"
   },
   "packageManager": "bun@1.4.2"
 }
