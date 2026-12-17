@@ -19,12 +19,7 @@ export const Route = createFileRoute("/dashboard/orgs/$orgId/settings/registrati
 function RegistrationPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <div>
-        <h1 className="font-semibold text-2xl">Registration</h1>
-        <p className="text-muted-foreground text-sm">
-          Control whether new accounts can be created from the public sign-up page.
-        </p>
-      </div>
+      <h1 className="font-semibold text-2xl">Registration</h1>
       <RegistrationSettingsForm />
     </div>
   );

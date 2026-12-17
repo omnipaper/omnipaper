@@ -132,11 +132,7 @@ export function EmailIngestManager({ orgId }: { orgId: string }) {
       </TableEmptyRow>
     );
   } else if (accounts.length === 0) {
-    body = (
-      <TableEmptyRow colSpan={columnCount}>
-        No email accounts yet. Connect a mailbox to ingest attachments automatically.
-      </TableEmptyRow>
-    );
+    body = <TableEmptyRow colSpan={columnCount}>No mailboxes yet.</TableEmptyRow>;
   } else {
     body = accounts.map((account) => (
       <TableRow key={account.id}>
@@ -282,10 +278,7 @@ function EmailAccountDialogBody({
     <>
       <DialogHeader>
         <DialogTitle>{editing ? "Edit mailbox" : "Connect mailbox"}</DialogTitle>
-        <DialogDescription>
-          Attachments from new emails in this mailbox are ingested as documents. Use a dedicated
-          mailbox and an app password.
-        </DialogDescription>
+        <DialogDescription>Use a dedicated mailbox and an app password.</DialogDescription>
       </DialogHeader>
       <form
         onSubmit={(event) => {
@@ -421,7 +414,7 @@ function EmailAccountDialogBody({
                   rows={3}
                 />
                 <p className="text-muted-foreground text-xs">
-                  One address or @domain per line. When empty, emails from anyone are processed.
+                  One address or @domain per line. Empty allows anyone.
                 </p>
               </div>
 

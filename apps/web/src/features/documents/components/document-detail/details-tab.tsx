@@ -8,7 +8,7 @@ import { documentSuggestionsQuery } from "@/features/documents/queries/suggestio
 
 type Props = Pick<
   DocumentDetail,
-  "title" | "documentDate" | "documentType" | "storagePath" | "tags" | "customProperties"
+  "documentDate" | "documentType" | "storagePath" | "tags" | "customProperties"
 > & {
   orgId: string;
   documentId: string;
@@ -25,7 +25,6 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 export function DetailsTab({
   orgId,
   documentId,
-  title,
   documentDate,
   documentType,
   storagePath,
@@ -42,11 +41,9 @@ export function DetailsTab({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <SectionLabel>Metadata</SectionLabel>
         <DocumentMetadataPanel
           orgId={orgId}
           documentId={documentId}
-          title={title}
           documentDate={documentDate}
           documentType={documentType}
           storagePath={storagePath}

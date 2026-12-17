@@ -1,36 +1,36 @@
 import { cn } from "@omnipaper/ui/lib/utils";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { ClockIcon, FilesIcon, LayoutGridIcon, ListIcon } from "lucide-react";
-import { PageLoader } from "@/components/page-loader";
-import { sessionQueryOptions } from "@/features/auth/queries/session";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { FilesIcon, LayoutGridIcon, ListIcon, SearchXIcon } from "lucide-react";
 import { DocumentsEmptyState } from "@/features/documents/components/document-list";
-import { DocumentSearchInput } from "@/features/documents/components/document-search-input";
 import { DocumentTable } from "@/features/documents/components/document-table";
-import { DocumentThumbnail } from "@/features/documents/components/document-thumbnail";
 import { InfiniteScrollSentinel } from "@/features/documents/components/infinite-scroll-sentinel";
 import { ActiveFilterChip } from "@/features/documents/filters/active-filter-chip";
 import { AddFilterMenu } from "@/features/documents/filters/add-filter-menu";
 import { useDocumentFilterFields } from "@/features/documents/filters/fields";
 import { FilterFieldChip } from "@/features/documents/filters/filter-field-chip";
-import type { DocumentView } from "@/features/documents/filters/types";
 import { useDocumentFilters } from "@/features/documents/filters/use-document-filters";
-import { useDocumentSearch } from "@/features/documents/filters/use-document-search";
-import { type DocumentRow, documentsListQuery } from "@/features/documents/queries/documents";
-import { TagChip } from "@/features/tags/components/tag-chip";
-import { formatInstantDate, formatRelativeDay } from "@/lib/format";
+import {
+  useDocumentSearch,
+  useDocumentSearchPatch,
+} from "@/features/documents/filters/use-document-search";
+import { documentsListQuery } from "@/features/documents/queries/documents";
+import { DocumentCards } from "./document-cards";
+import { DocumentsLoading, DocumentError } from "./document-states";
+import { HomeFolders } from "./folder-tiles";
 
 export function HomeView({ orgId }: { orgId: string }) {
   const search = useDocumentSearch();
   const fields = useDocumentFilterFields(orgId);
-  const { filters, view, setValue, remove, setView, clearAll } = useDocumentFilters();
-  const userName = useQuery(sessionQueryOptions).data?.user?.name;
+  const patch = useDocumentSearchPatch();
+  const view = search.view ?? "gallery";
+
+  const { filters, setValue, remove, clearAll } = useDocumentFilters();
 
   const query = search.q ?? "";
-  const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteQuery(documentsListQuery({ orgId, query, filters }));
 
-  const pinnedFilterKeys = ["documentType", "path", "tags", "createdAt"];
+  const pinnedFilterKeys = ["documentType", "tags", "createdAt"];
   const pinnedFields = fields.filter((f) => pinnedFilterKeys.includes(f.key));
   const menuFields = fields.filter((f) => !pinnedFilterKeys.includes(f.key));
   const menuFieldByKey = new Map(menuFields.map((f) => [f.key, f]));
@@ -38,88 +38,96 @@ export function HomeView({ orgId }: { orgId: string }) {
   const documents = data?.pages.flatMap((p) => p.documents) ?? [];
   const hasCriteria = query.length > 0 || activeEntries.length > 0;
 
-  return (
-    <div className="flex flex-col gap-8 p-6">
-      <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5 pt-12">
-        <h1 className="font-bold text-3xl text-balance">Welcome{userName ? ` ${userName}` : ""}</h1>
-        <DocumentSearchInput orgId={orgId} local className="h-12 w-full" />
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {pinnedFields.map((field) => (
-            <FilterFieldChip
-              key={field.key}
-              field={field}
-              value={filters[field.key]}
-              onChange={(next) => (next ? setValue(field.key, next) : remove(field.key))}
-            />
-          ))}
-          {activeEntries.map(([key, value]) => {
-            const field = menuFieldByKey.get(key);
-            if (!field) {
-              return null;
-            }
-            return (
-              <ActiveFilterChip
-                key={key}
-                field={field}
-                value={value}
-                onChange={(next) => (next ? setValue(key, next) : remove(key))}
-                onRemove={() => remove(key)}
-              />
-            );
-          })}
-          {menuFields.length > 0 ? (
-            <AddFilterMenu
-              fields={menuFields}
-              filters={filters}
-              onChange={(key, value) => (value ? setValue(key, value) : remove(key))}
-            />
-          ) : null}
-          {activeEntries.length > 0 ? (
-            <button
-              type="button"
-              onClick={clearAll}
-              className="text-muted-foreground text-xs hover:text-foreground"
-            >
-              Clear all
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-medium text-muted-foreground text-sm">Recently added</h2>
-          <ViewToggle view={view} onChange={setView} />
-        </div>
-        {isPending ? (
-          <PageLoader />
-        ) : isError ? (
-          <p className="text-destructive">Failed to load documents.</p>
-        ) : documents.length === 0 ? (
-          <DocumentsEmptyState
-            Icon={FilesIcon}
-            title={hasCriteria ? "No matching documents" : "No documents yet"}
-            hint={
-              hasCriteria
-                ? "Try adjusting your search or filters."
-                : "Drag a file anywhere, or use the Upload button to add your first one."
-            }
+  const toolbar = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {pinnedFields.map((field) => (
+          <FilterFieldChip
+            key={field.key}
+            field={field.key === "documentType" ? { ...field, label: "Type" } : field}
+            value={filters[field.key]}
+            onChange={(next) => (next ? setValue(field.key, next) : remove(field.key))}
           />
-        ) : (
-          <>
+        ))}
+        {activeEntries.map(([key, value]) => {
+          const field = menuFieldByKey.get(key);
+          if (!field) {
+            return null;
+          }
+          return (
+            <ActiveFilterChip
+              key={key}
+              field={field}
+              value={value}
+              onChange={(next) => (next ? setValue(key, next) : remove(key))}
+              onRemove={() => remove(key)}
+            />
+          );
+        })}
+        {menuFields.length > 0 ? (
+          <AddFilterMenu
+            fields={menuFields}
+            filters={filters}
+            onChange={(key, value) => (value ? setValue(key, value) : remove(key))}
+          />
+        ) : null}
+        {activeEntries.length > 0 ? (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="text-muted-foreground text-xs hover:text-foreground"
+          >
+            Clear all
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  const sentinel = (
+    <InfiniteScrollSentinel
+      hasNextPage={hasNextPage}
+      isFetchingNextPage={isFetchingNextPage}
+      fetchNextPage={fetchNextPage}
+    />
+  );
+  return (
+    <div className="archive-page">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="archive-title">{hasCriteria ? "Search results" : "Home"}</h1>
+          <ViewToggle view={view} onChange={(next) => patch({ view: next })} />
+        </div>
+        {toolbar}
+      </div>
+      {!hasCriteria && <HomeFolders orgId={orgId} />}
+      {isPending ? (
+        <DocumentsLoading view={view} />
+      ) : isError ? (
+        <DocumentError message="Could not load documents" onRetry={() => refetch()} />
+      ) : documents.length === 0 ? (
+        <DocumentsEmptyState
+          Icon={hasCriteria ? SearchXIcon : FilesIcon}
+          title={hasCriteria ? "No matching documents" : "No documents yet"}
+          hint={
+            hasCriteria
+              ? "Try adjusting your search or filters."
+              : "Drag a file anywhere, or use the Upload button to add your first one."
+          }
+        />
+      ) : (
+        <>
+          <section className="flex flex-col gap-3">
+            {!hasCriteria && <h2 className="section-title">Recently added</h2>}
             {view === "list" ? (
               <DocumentTable orgId={orgId} documents={documents} columns={["tags", "added"]} />
             ) : (
-              <HomeCards orgId={orgId} documents={documents} />
+              <DocumentCards home orgId={orgId} documents={documents} />
             )}
-            <InfiniteScrollSentinel
-              hasNextPage={hasNextPage}
-              isFetchingNextPage={isFetchingNextPage}
-              fetchNextPage={fetchNextPage}
-            />
-          </>
-        )}
-      </div>
+          </section>
+          {sentinel}
+        </>
+      )}
     </div>
   );
 }
@@ -129,26 +137,28 @@ const VIEW_MODES = [
   { mode: "gallery", label: "Gallery", icon: LayoutGridIcon },
 ] as const;
 
+type HomeViewMode = (typeof VIEW_MODES)[number]["mode"];
 function ViewToggle({
   view,
   onChange,
 }: {
-  view: DocumentView;
-  onChange: (view: DocumentView) => void;
+  view: HomeViewMode;
+  onChange: (view: HomeViewMode) => void;
 }) {
   return (
-    <div className="flex items-center gap-0.5 rounded-full border p-0.5">
+    <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
       {VIEW_MODES.map(({ mode, label, icon: Icon }) => (
         <button
-          key={mode}
+          key={label}
+          title={label}
           type="button"
           aria-label={label}
           aria-pressed={view === mode}
           onClick={() => onChange(mode)}
           className={cn(
-            "flex size-7 items-center justify-center rounded-full transition-colors",
+            "flex h-7 w-8 items-center justify-center rounded-md transition-colors",
             view === mode
-              ? "bg-foreground/10 text-foreground"
+              ? "bg-card text-primary shadow-sm"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -156,52 +166,5 @@ function ViewToggle({
         </button>
       ))}
     </div>
-  );
-}
-
-function HomeCards({ orgId, documents }: { orgId: string; documents: DocumentRow[] }) {
-  return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-      {documents.map((doc) => (
-        <li key={doc.id}>
-          <Link
-            to="/dashboard/orgs/$orgId/documents/$id"
-            params={{ orgId, id: doc.id }}
-            className="group flex h-full flex-col gap-2 rounded-2xl border bg-card p-2 transition-colors hover:border-foreground/20"
-          >
-            <div className="relative flex aspect-3/4 items-center justify-center overflow-hidden rounded-lg bg-muted">
-              <DocumentThumbnail orgId={orgId} doc={doc} />
-              {doc.tags.length > 0 ? (
-                <div className="absolute top-2 right-2 z-10 flex max-w-[80%] flex-col items-end gap-1">
-                  {doc.tags.slice(0, 4).map((tag) => (
-                    <TagChip
-                      key={tag.id}
-                      name={tag.name}
-                      color={tag.color}
-                      className="max-w-full shadow-sm"
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </div>
-            <div className="flex min-w-0 flex-col gap-0.5 px-1 pb-1">
-              <span
-                title={doc.title}
-                className="truncate font-medium text-sm group-hover:underline"
-              >
-                {doc.title}
-              </span>
-              <span
-                className="flex items-center gap-1 text-muted-foreground text-xs tabular-nums"
-                title={`Added ${formatInstantDate(doc.createdAt)}`}
-              >
-                <ClockIcon className="size-3 shrink-0" />
-                {formatRelativeDay(doc.createdAt)}
-              </span>
-            </div>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }

@@ -34,7 +34,7 @@ const CONFIG = {
   },
   completed: {
     label: "Completed",
-    className: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-transparent",
+    className: "bg-primary/10 text-primary border-transparent",
     variant: "outline",
     Icon: CheckIcon,
   },

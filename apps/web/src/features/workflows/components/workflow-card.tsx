@@ -21,16 +21,17 @@ export function WorkflowCard({
   const isSystem = workflow.systemKey !== null;
 
   return (
-    <div className="rounded-lg border p-3">
-      <div className="flex items-center justify-between gap-4">
+    <div className="border-b py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 truncate font-medium text-sm">{workflow.name}</div>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 text-muted-foreground">
           {isSystem ? (
             <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
               Built-in
             </span>
           ) : null}
           <Switch
+            aria-label={`Enable ${workflow.name}`}
             checked={workflow.enabled}
             onCheckedChange={(checked) =>
               update.mutate({ id: workflow.id, body: { enabled: checked } })
@@ -38,7 +39,7 @@ export function WorkflowCard({
           />
           <Button
             variant="ghost"
-            size="sm"
+            size="icon"
             onClick={() => onEdit(workflow)}
             aria-label="Edit workflow"
           >
@@ -47,7 +48,7 @@ export function WorkflowCard({
           {isSystem ? (
             <Button
               variant="ghost"
-              size="sm"
+              size="icon"
               disabled
               aria-label="Built-in workflow, can't be deleted"
               title="Built-in workflow, can't be deleted"
@@ -57,9 +58,10 @@ export function WorkflowCard({
           ) : (
             <Button
               variant="ghost"
-              size="sm"
+              size="icon"
               onClick={() => remove.mutate(workflow.id)}
               disabled={remove.isPending}
+              className="hover:text-destructive"
               aria-label="Delete workflow"
             >
               <Trash2Icon className="size-4" />

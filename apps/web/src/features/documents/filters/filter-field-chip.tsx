@@ -34,7 +34,7 @@ export function FilterFieldChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border text-xs",
+        "inline-flex max-w-full items-center rounded-lg border text-xs",
         active ? "border-foreground/20 bg-muted" : "border-border",
       )}
     >
@@ -43,14 +43,14 @@ export function FilterFieldChip({
           <button
             type="button"
             className={cn(
-              "flex items-center gap-1.5 py-1.5 pl-3 hover:bg-accent",
-              active ? "rounded-l-full pr-1.5" : "rounded-full pr-2.5",
+              "flex min-w-0 items-center gap-1.5 py-1.5 pl-3 hover:bg-accent max-sm:pl-2",
+              active ? "rounded-l-lg pr-1.5" : "rounded-lg pr-2.5",
             )}
           >
-            <Icon className="size-3.5 text-muted-foreground" />
+            <Icon className="size-3.5 text-muted-foreground max-sm:hidden" />
             <span className="text-muted-foreground">{field.label}</span>
             {active ? (
-              <span className="font-medium">{summarizeFilterValue(field, value)}</span>
+              <span className="truncate font-medium">{summarizeFilterValue(field, value)}</span>
             ) : null}
             <ChevronDownIcon className="size-3 text-muted-foreground" />
           </button>
@@ -68,7 +68,7 @@ export function FilterFieldChip({
           type="button"
           onClick={() => onChange(undefined)}
           aria-label={`Clear ${field.label} filter`}
-          className="rounded-r-full py-1.5 pr-2.5 pl-1 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+          className="rounded-r-lg py-1.5 pr-2.5 pl-1 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
         >
           <XIcon className="size-3" />
         </button>

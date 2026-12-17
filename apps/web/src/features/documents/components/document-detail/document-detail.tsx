@@ -15,15 +15,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omnipaper/ui/componen
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon, DownloadIcon, FileWarningIcon, Trash2Icon } from "lucide-react";
-import { useEffect } from "react";
-import { toast } from "sonner";
-import { PageLoader } from "@/components/page-loader";
+import { useEffect, useState } from "react";
 import { ActivityTab } from "@/features/documents/components/document-detail/activity-tab";
 import { DetailNav } from "@/features/documents/components/document-detail/detail-nav";
 import { DetailsTab } from "@/features/documents/components/document-detail/details-tab";
 import { OcrTab } from "@/features/documents/components/document-detail/ocr-tab";
-import { DocumentPreview } from "@/features/documents/components/document-preview";
-import { getLastListSearch } from "@/features/documents/filters/last-list-search";
+import { DocumentPreview, PreviewSkeleton } from "@/features/documents/components/document-preview";
+import { getLastListSearch, lastListRoute } from "@/features/documents/filters/last-list-search";
 import { removeFromNavigationSet } from "@/features/documents/navigation/navigation-set";
 import { useDocumentNavigation } from "@/features/documents/navigation/use-document-navigation";
 import {
@@ -35,9 +33,11 @@ import {
 } from "@/features/documents/queries/documents";
 import { pushRecent, removeRecent } from "@/features/documents/recent/recent-documents-store";
 import { useOrgMember } from "@/features/organization/queries/organization";
-import { api } from "@/lib/api";
-import { readApiError } from "@/lib/api-error";
-import { fileTypeLabel } from "@/lib/format";
+import { fileTypeLabel, formatInstantDate } from "@/lib/format";
+import { DocumentError } from "../document-states";
+import { fileTypeIcon } from "../document-thumbnail";
+import { downloadDocument } from "../file-actions";
+import { DocumentTitle } from "./document-title";
 
 export function DocumentDetail({ orgId, id }: { orgId: string; id: string }) {
   const navigate = useNavigate();
@@ -53,8 +53,11 @@ export function DocumentDetail({ orgId, id }: { orgId: string; id: string }) {
 
   // The preview holds a presigned URL that eventually expires; on a load failure, drop it so the
   // next render fetches a fresh one from the API.
-  const refreshPreview = () =>
-    queryClient.invalidateQueries({ queryKey: documentKeys.download({ orgId, id }) });
+  const [attempt, setAttempt] = useState(0);
+  const refreshPreview = async () => {
+    await queryClient.invalidateQueries({ queryKey: documentKeys.download({ orgId, id }) });
+    setAttempt((n) => n + 1);
+  };
 
   const deleteDocument = useDeleteDocument(orgId);
 
@@ -82,18 +85,19 @@ export function DocumentDetail({ orgId, id }: { orgId: string; id: string }) {
     }
   }, [notFound, orgId, id]);
 
-  async function handleDownload() {
-    const res = await api.orgs[":orgId"].documents[":id"].download.$get({ param: { orgId, id } });
-    if (!res.ok) {
-      toast.error(await readApiError(res, "Download failed"));
-      return;
-    }
-    const { downloadUrl } = await res.json();
-    window.open(downloadUrl, "_blank", "noopener");
-  }
-
   if (isPending) {
-    return <PageLoader />;
+    return (
+      <div data-fullbleed className="flex flex-1 flex-col lg:flex-row">
+        <div className="space-y-6 p-5 motion-safe:animate-pulse lg:order-last lg:w-[360px] xl:w-[390px]">
+          <div className="h-5 w-2/3 rounded bg-muted" />
+          <div className="h-3 w-1/2 rounded bg-muted" />
+          <div className="h-9 border-b" />
+        </div>
+        <div className="paper-surface flex-1 p-4 xl:p-8">
+          <PreviewSkeleton />
+        </div>
+      </div>
+    );
   }
 
   if (isError) {
@@ -113,7 +117,7 @@ export function DocumentDetail({ orgId, id }: { orgId: string; id: string }) {
           </p>
         </div>
         <Button variant="outline" asChild className="mt-2">
-          <Link to="/dashboard/orgs/$orgId/documents" params={{ orgId }} search={backSearch}>
+          <Link to={lastListRoute(orgId)} params={{ orgId }} search={backSearch}>
             <ArrowLeftIcon />
             Back to documents
           </Link>
@@ -123,28 +127,36 @@ export function DocumentDetail({ orgId, id }: { orgId: string; id: string }) {
   }
 
   const doc = data.document;
+  const FileIcon = fileTypeIcon(doc.mimeType);
 
   return (
     <div
       data-fullbleed
       className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden"
     >
-      {/* Left: info panel — header of actions + tabbed metadata. Owns its own scroll on lg. */}
-      <div className="flex flex-col border-b lg:w-[400px] lg:shrink-0 lg:overflow-hidden lg:border-r lg:border-b-0">
-        <div className="flex shrink-0 flex-col gap-3 border-b p-4">
-          <div className="flex items-center justify-between gap-2">
+      {/* Info panel — header of actions + tabbed metadata. Owns its own scroll on lg. */}
+      <div className="flex flex-col border-b lg:order-last lg:w-[360px] xl:w-[390px] lg:shrink-0 lg:overflow-hidden lg:border-l lg:border-b-0">
+        <div className="flex shrink-0 flex-col gap-4 px-5 pt-3 pb-4">
+          <div className="-mx-1 flex items-center justify-between gap-2 text-muted-foreground">
             <DetailNav orgId={orgId} navigation={navigation} />
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={handleDownload}>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Download"
+                aria-label="Download"
+                onClick={() => downloadDocument({ orgId, id })}
+              >
                 <DownloadIcon />
-                Download
               </Button>
               {canDelete ? (
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
                     <Button
-                      variant="destructive"
-                      size="sm"
+                      variant="ghost"
+                      size="icon"
+                      title="Delete document"
+                      className="hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive"
                       aria-label="Delete document"
                       disabled={deleteDocument.isPending}
                     >
@@ -178,7 +190,7 @@ export function DocumentDetail({ orgId, id }: { orgId: string; id: string }) {
                                 return;
                               }
                               navigate({
-                                to: "/dashboard/orgs/$orgId/documents",
+                                to: lastListRoute(orgId),
                                 params: { orgId },
                                 search: backSearch,
                               });
@@ -194,26 +206,29 @@ export function DocumentDetail({ orgId, id }: { orgId: string; id: string }) {
               ) : null}
             </div>
           </div>
-          <div className="flex flex-col gap-0.5">
-            <h1 className="truncate font-semibold text-lg" title={doc.title}>
-              {doc.title}
-            </h1>
-            <p className="text-muted-foreground text-xs">{fileTypeLabel(doc.mimeType)}</p>
+          <div className="flex flex-col items-start gap-2">
+            <DocumentTitle key={id} orgId={orgId} documentId={id} title={doc.title} />
+            <p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+              <FileIcon className="size-3.5" />
+              {fileTypeLabel(doc.mimeType)} <span>·</span> Added {formatInstantDate(doc.createdAt)}
+            </p>
           </div>
         </div>
 
         <Tabs defaultValue="details" className="flex flex-col gap-0 lg:min-h-0 lg:flex-1">
-          <TabsList className="mx-4 mt-3 grid w-auto grid-cols-3">
+          <TabsList
+            variant="line"
+            className="document-tabs w-full justify-start gap-5 border-b px-5"
+          >
             <TabsTrigger value="details">Details</TabsTrigger>
             <TabsTrigger value="ocr">OCR</TabsTrigger>
             <TabsTrigger value="activity">Activity</TabsTrigger>
           </TabsList>
-          <div className="p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div className="px-5 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <TabsContent value="details">
               <DetailsTab
                 orgId={orgId}
                 documentId={id}
-                title={doc.title}
                 documentDate={doc.documentDate}
                 documentType={doc.documentType}
                 storagePath={doc.storagePath}
@@ -237,13 +252,14 @@ export function DocumentDetail({ orgId, id }: { orgId: string; id: string }) {
         </Tabs>
       </div>
 
-      {/* Right: preview pane — fills the rest, scrolls independently on lg. */}
-      <div className="bg-muted/30 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-        <div className="mx-auto max-w-3xl p-4">
+      {/* Preview pane — fills the rest, scrolls independently on lg. */}
+      <div className="paper-surface lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div className="mx-auto max-w-3xl p-4 xl:p-8">
           {isPreviewError ? (
-            <p className="text-destructive text-sm">Could not prepare preview.</p>
+            <DocumentError message="Could not prepare preview" onRetry={refreshPreview} />
           ) : (
             <DocumentPreview
+              key={attempt}
               url={previewData?.downloadUrl}
               mimeType={doc.mimeType}
               title={doc.title}

@@ -19,12 +19,7 @@ export const Route = createFileRoute("/dashboard/orgs/$orgId/settings/telemetry"
 function TelemetryPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <div>
-        <h1 className="font-semibold text-2xl">Telemetry</h1>
-        <p className="text-muted-foreground text-sm">
-          Control whether this instance shares anonymous usage statistics. Enabled by default.
-        </p>
-      </div>
+      <h1 className="font-semibold text-2xl">Telemetry</h1>
       <TelemetrySettingsForm />
     </div>
   );

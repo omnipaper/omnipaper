@@ -3,6 +3,7 @@ import { isValidStoragePath } from "@omnipaper/shared/storage-paths";
 import { Input } from "@omnipaper/ui/components/input";
 import { Label } from "@omnipaper/ui/components/label";
 import { useQuery } from "@tanstack/react-query";
+import { CalendarDaysIcon, FolderIcon, ShapesIcon, TagsIcon } from "lucide-react";
 import { CreatableCombobox } from "@/components/creatable-combobox";
 import {
   orgDocumentTypesQuery,
@@ -21,12 +22,8 @@ import {
   useCreateStoragePath,
 } from "@/features/storage-paths/queries/storage-paths";
 import { TagPicker } from "@/features/tags/components/tag-picker";
-import { EMPTY_LABEL } from "@/lib/format";
 
-type Props = Pick<
-  DocumentDetail,
-  "title" | "documentDate" | "documentType" | "storagePath" | "tags"
-> & {
+type Props = Pick<DocumentDetail, "documentDate" | "documentType" | "storagePath" | "tags"> & {
   orgId: string;
   documentId: string;
 };
@@ -34,7 +31,6 @@ type Props = Pick<
 export function DocumentMetadataPanel({
   orgId,
   documentId,
-  title,
   documentDate,
   documentType,
   storagePath,
@@ -71,45 +67,19 @@ export function DocumentMetadataPanel({
     return suggestion.field;
   }
 
-  const titleSuggestion = suggestions.find((s) => s.field === "title");
   const dateSuggestion = suggestions.find((s) => s.field === "documentDate");
   const typeSuggestion = suggestions.find((s) => s.field === "documentType");
   const pathSuggestion = suggestions.find((s) => s.field === "storagePath");
   const tagsSuggestion = suggestions.find((s) => s.field === "tags");
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <Label htmlFor="doc-title">Title</Label>
-          {titleSuggestion && (
-            <InlineSuggestion
-              orgId={orgId}
-              documentId={documentId}
-              suggestionId={titleSuggestion.id}
-              label={getSuggestionLabel(titleSuggestion)}
-              fieldLabel="Title"
-              current={title}
-            />
-          )}
-        </div>
-        <Input
-          id="doc-title"
-          key={title}
-          defaultValue={title}
-          maxLength={255}
-          onBlur={(e) => {
-            const value = e.target.value.trim();
-            if (value && value !== title) {
-              patch.mutate({ body: { title: value }, optimistic: { title: value } });
-            }
-          }}
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <Label htmlFor="doc-date">Document date</Label>
+    <div className="flex flex-col gap-1">
+      <div className="metadata-row">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Label htmlFor="doc-date" className="text-[13px] text-muted-foreground">
+            <CalendarDaysIcon className="size-4" />
+            Date
+          </Label>
           {dateSuggestion && (
             <InlineSuggestion
               orgId={orgId}
@@ -123,6 +93,7 @@ export function DocumentMetadataPanel({
         </div>
         <Input
           id="doc-date"
+          aria-label="Document date"
           type="date"
           key={documentDate ?? ""}
           defaultValue={documentDate ?? ""}
@@ -139,9 +110,12 @@ export function DocumentMetadataPanel({
         />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <Label htmlFor="doc-type">Document type</Label>
+      <div className="metadata-row">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Label htmlFor="doc-type" className="text-[13px] text-muted-foreground">
+            <ShapesIcon className="size-4" />
+            Type
+          </Label>
           {typeSuggestion && (
             <InlineSuggestion
               orgId={orgId}
@@ -167,7 +141,7 @@ export function DocumentMetadataPanel({
               },
             });
           }}
-          placeholder={EMPTY_LABEL}
+          placeholder="Select type"
           searchPlaceholder="Search or create type…"
           canCreate={canManageTaxonomy}
           onCreate={(name) =>
@@ -183,9 +157,12 @@ export function DocumentMetadataPanel({
         />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <Label htmlFor="doc-path">Storage path</Label>
+      <div className="metadata-row">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Label htmlFor="doc-path" className="text-[13px] text-muted-foreground">
+            <FolderIcon className="size-4" />
+            Folder
+          </Label>
           {pathSuggestion && (
             <InlineSuggestion
               orgId={orgId}
@@ -212,7 +189,7 @@ export function DocumentMetadataPanel({
               },
             });
           }}
-          placeholder={EMPTY_LABEL}
+          placeholder="Choose folder"
           searchPlaceholder="Search or create path… (/Finance/2024)"
           canCreate={canManageTaxonomy}
           onCreate={(path) =>
@@ -229,9 +206,12 @@ export function DocumentMetadataPanel({
         />
       </div>
 
-      <div className="flex flex-col gap-1.5">
+      <div className="mt-3 flex flex-col gap-3 border-t pt-5">
         <div className="flex items-center justify-between gap-1.5">
-          <Label>Tags</Label>
+          <Label className="text-[13px] text-muted-foreground">
+            <TagsIcon className="size-4" />
+            Tags
+          </Label>
           {tagsSuggestion && (
             <TagSuggestions
               orgId={orgId}

@@ -1,5 +1,6 @@
 import { ACCEPT_ATTRIBUTE } from "@omnipaper/shared/formats";
 import { Button } from "@omnipaper/ui/components/button";
+import { PlusIcon } from "lucide-react";
 import { type ChangeEvent, useRef } from "react";
 import { useUploadDocuments } from "@/features/documents/queries/upload";
 
@@ -24,6 +25,7 @@ export function UploadButton({ orgId, className }: { orgId: string; className?: 
         onChange={handleChange}
       />
       <Button className={className} onClick={() => inputRef.current?.click()} disabled={isPending}>
+        <PlusIcon />
         {progress ? `Uploading ${progress.done}/${progress.total}…` : "Upload"}
       </Button>
     </>

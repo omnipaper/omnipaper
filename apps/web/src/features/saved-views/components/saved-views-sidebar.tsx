@@ -15,10 +15,6 @@ import {
   DropdownMenuTrigger,
 } from "@omnipaper/ui/components/dropdown-menu";
 import {
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -27,6 +23,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { BookmarkIcon, MoreHorizontalIcon } from "lucide-react";
 import { useState } from "react";
+import { SidebarSection } from "@/components/sidebar-section";
 import { useDocumentSearch } from "@/features/documents/filters/use-document-search";
 import {
   type OrgSavedView,
@@ -35,29 +32,24 @@ import {
   useDeleteSavedView,
   useUpdateSavedView,
 } from "@/features/saved-views/queries/saved-views";
+import { SaveViewButton } from "./save-view-button";
 import { SaveViewDialog } from "./save-view-dialog";
 
 export function SavedViewsSidebar({ orgId }: { orgId: string }) {
   const { data } = useQuery(orgSavedViewsQuery({ orgId }));
   const views = data?.savedViews ?? [];
 
+  const { pathname } = useLocation();
+  if (!views.length) return null;
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Saved views</SidebarGroupLabel>
-      <SidebarGroupContent>
-        {views.length === 0 ? (
-          <p className="px-2 py-1 text-muted-foreground text-xs">
-            Filter documents, then Save view.
-          </p>
-        ) : (
-          <SidebarMenu>
-            {views.map((view) => (
-              <SavedViewRow key={view.id} orgId={orgId} view={view} />
-            ))}
-          </SidebarMenu>
-        )}
-      </SidebarGroupContent>
-    </SidebarGroup>
+    <SidebarSection
+      label="Saved views"
+      action={pathname.endsWith("/documents") ? <SaveViewButton orgId={orgId} compact /> : null}
+    >
+      {views.map((view) => (
+        <SavedViewRow key={view.id} orgId={orgId} view={view} />
+      ))}
+    </SidebarSection>
   );
 }
 
@@ -80,7 +72,7 @@ function SavedViewRow({ orgId, view }: { orgId: string; view: OrgSavedView }) {
           params={{ orgId }}
           search={{ ...view.state, savedView: view.id }}
         >
-          <BookmarkIcon />
+          <BookmarkIcon className="fill-primary/10 text-primary/75" />
           <span className="truncate" title={view.name}>
             {view.name}
           </span>

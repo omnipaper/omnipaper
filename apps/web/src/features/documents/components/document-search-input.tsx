@@ -75,16 +75,26 @@ export function DocumentSearchInput({
     <div className={cn("relative", className)}>
       <SearchIcon
         aria-hidden
-        className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-4 size-4 text-muted-foreground"
+        className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-3.5 size-[18px] text-muted-foreground"
       />
       <Input
         ref={inputRef}
         type="search"
-        placeholder="Search documents…"
+        aria-label="Search documents"
+        aria-keyshortcuts="/"
+        placeholder="Search files"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        className="h-full w-full rounded-full pr-4 pl-11"
+        className="h-full w-full rounded-xl border-transparent bg-[#eaeaf3] dark:bg-muted pl-10 text-sm shadow-none placeholder:text-muted-foreground focus-visible:bg-background sm:pr-10"
       />
+      {!text && (
+        <kbd
+          aria-hidden
+          className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border bg-background px-1.5 font-sans text-xs leading-5 text-muted-foreground sm:block"
+        >
+          /
+        </kbd>
+      )}
     </div>
   );
 }

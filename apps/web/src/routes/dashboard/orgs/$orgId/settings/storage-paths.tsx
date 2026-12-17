@@ -19,13 +19,7 @@ function StoragePathsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div>
-        <h1 className="font-semibold text-2xl">Storage paths</h1>
-        <p className="text-muted-foreground text-sm">
-          Paths for filing documents (e.g. /Finance/2024). Descriptions help you and AI pick the
-          right one.
-        </p>
-      </div>
+      <h1 className="font-semibold text-2xl">Storage paths</h1>
       <StoragePathsManager orgId={orgId} />
     </div>
   );

@@ -1,11 +1,5 @@
 import { Button } from "@omnipaper/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@omnipaper/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@omnipaper/ui/components/card";
 import { Input } from "@omnipaper/ui/components/input";
 import { Label } from "@omnipaper/ui/components/label";
 import {
@@ -95,12 +89,7 @@ export function OcrSettingsForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>OCR</CardTitle>
-        <CardDescription>
-          {ocrQuery.data?.configured
-            ? "OCR is configured. Leave a masked key as-is to keep it."
-            : "Pick an engine and add the matching provider API key to enable text extraction."}
-        </CardDescription>
+        <CardTitle>Text recognition</CardTitle>
         <a
           href="https://docs.omnipaper.app/ocr"
           target="_blank"

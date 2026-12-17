@@ -52,12 +52,12 @@ export function ActiveFilterChip({
     onChange(set.size > 0 ? { kind: "in", values: [...set] } : undefined);
   }
   return (
-    <span className="inline-flex items-center rounded-full border border-border bg-muted text-xs">
+    <span className="inline-flex items-center rounded-lg border border-border bg-muted text-xs">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-1.5 rounded-l-full py-1 pr-1.5 pl-2.5 hover:bg-accent"
+            className="flex items-center gap-1.5 rounded-l-lg py-1 pr-1.5 pl-2.5 hover:bg-accent"
           >
             <Icon className="size-3.5 text-muted-foreground" />
             <span className="text-muted-foreground">{field.label}</span>
@@ -76,7 +76,7 @@ export function ActiveFilterChip({
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${field.label} filter`}
-        className="rounded-r-full py-1 pr-2 pl-1 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+        className="rounded-r-lg py-1 pr-2 pl-1 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
       >
         <XIcon className="size-3" />
       </button>

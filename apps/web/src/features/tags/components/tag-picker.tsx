@@ -1,4 +1,3 @@
-import { Badge } from "@omnipaper/ui/components/badge";
 import { Input } from "@omnipaper/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@omnipaper/ui/components/popover";
 import { useQuery } from "@tanstack/react-query";
@@ -76,12 +75,13 @@ export function TagPicker({ orgId, documentId, tags = [] }: TagPickerProps) {
         }}
       >
         <PopoverTrigger asChild>
-          <Badge asChild variant="outline" className="cursor-pointer hover:bg-muted">
-            <button type="button">
-              <Plus />
-              Add tag
-            </button>
-          </Badge>
+          <button
+            type="button"
+            className="flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-primary hover:bg-primary/5"
+          >
+            <Plus className="size-3.5" />
+            Add tag
+          </button>
         </PopoverTrigger>
         <PopoverContent className="p-0">
           <div className="p-1">

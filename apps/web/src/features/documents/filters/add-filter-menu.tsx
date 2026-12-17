@@ -47,7 +47,7 @@ export function AddFilterMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className={cn(pillControl, "rounded-full px-3")}>
+        <Button variant="outline" size="sm" className={cn(pillControl, "rounded-lg px-3")}>
           <PlusIcon />
           Filter
         </Button>

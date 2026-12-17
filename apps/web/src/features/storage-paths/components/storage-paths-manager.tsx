@@ -77,11 +77,7 @@ export function StoragePathsManager({ orgId }: { orgId: string }) {
       </TableEmptyRow>
     );
   } else if (paths.length === 0) {
-    body = (
-      <TableEmptyRow colSpan={columnCount}>
-        No storage paths yet. Create your first one.
-      </TableEmptyRow>
-    );
+    body = <TableEmptyRow colSpan={columnCount}>No storage paths yet.</TableEmptyRow>;
   } else if (filtered.length === 0) {
     body = <TableEmptyRow colSpan={columnCount}>No storage paths match “{search}”.</TableEmptyRow>;
   } else {
@@ -238,7 +234,7 @@ function StoragePathDialogBody({
           <p
             className={showPathError ? "text-destructive text-xs" : "text-muted-foreground text-xs"}
           >
-            Leading slash, segments separated by “/”, no spaces.
+            Starts with /, no spaces.
           </p>
         </div>
         <div className="flex flex-col gap-2">

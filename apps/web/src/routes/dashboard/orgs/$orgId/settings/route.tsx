@@ -6,7 +6,7 @@ export const Route = createFileRoute("/dashboard/orgs/$orgId/settings")({
 
 function SettingsLayout() {
   return (
-    <div className="p-6">
+    <div className="management-page">
       <Outlet />
     </div>
   );

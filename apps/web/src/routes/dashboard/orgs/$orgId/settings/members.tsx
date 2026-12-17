@@ -19,10 +19,7 @@ function MembersPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div>
-        <h1 className="font-semibold text-2xl">Members</h1>
-        <p className="text-muted-foreground text-sm">Manage who can access this organization.</p>
-      </div>
+      <h1 className="font-semibold text-2xl">Members</h1>
       <MembersManager orgId={orgId} />
     </div>
   );
