@@ -1,11 +1,13 @@
+import { getConnInfo } from "@hono/bun";
 import { env } from "@omnipaper/env";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { auth } from "./auth";
 import type { Variables } from "./context";
 import { demoReadOnly, demoRoutes } from "./demo";
+import { CLIENT_IP_HEADER, createTrustedProxies, resolveClientIp } from "./lib/client-ip";
 import { httpLogger } from "./logger";
 import { loadSession, requestLogger, requireAuth, requireOrganization } from "./middleware";
 import { aiAssignRoutes } from "./routes/ai-assign";
@@ -19,6 +21,24 @@ import { settingsRoutes } from "./routes/settings";
 import { storagePathsRoutes } from "./routes/storage-paths";
 import { tagsRoutes } from "./routes/tags";
 import { workflowsRoutes } from "./routes/workflows";
+
+const trustedProxies = createTrustedProxies(env.TRUSTED_PROXIES);
+
+function withClientIp(c: Context): Request {
+  const headers = new Headers(c.req.raw.headers);
+  const clientIp = resolveClientIp({
+    socketIp: getConnInfo(c).remote.address,
+    forwardedFor: c.req.header("x-forwarded-for"),
+    trustedProxies,
+  });
+
+  headers.delete(CLIENT_IP_HEADER);
+  if (clientIp) {
+    headers.set(CLIENT_IP_HEADER, clientIp);
+  }
+
+  return new Request(c.req.raw, { headers });
+}
 
 export function createApp() {
   const orgRoutes = new Hono<{ Variables: Variables }>()
@@ -70,7 +90,7 @@ export function createApp() {
 
       return c.json({ error: { code: "internal_error", message: "Internal server error" } }, 500);
     })
-    .on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw))
+    .on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(withClientIp(c)))
     .route("/api/demo", demoRoutes)
     .route("/api", apiRoutes);
 

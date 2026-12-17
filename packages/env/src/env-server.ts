@@ -18,6 +18,17 @@ export const env = createEnv({
           .map((o) => o.trim())
           .filter(Boolean),
       ),
+    // Peers allowed to set X-Forwarded-For (your reverse proxy). Private and loopback ranges by
+    // default, so a proxy in the same Docker or k8s network works and a direct client cannot spoof it.
+    TRUSTED_PROXIES: z
+      .string()
+      .default("127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1/128,fc00::/7")
+      .transform((v) =>
+        v
+          .split(",")
+          .map((cidr) => cidr.trim())
+          .filter(Boolean),
+      ),
     PORT: z.coerce.number().default(3000),
     LOG_LEVEL: z.enum(["error", "warn", "info", "debug"]).default("info"),
     SERVICES: z
