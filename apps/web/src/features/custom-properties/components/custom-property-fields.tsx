@@ -10,6 +10,15 @@ import {
 import { Switch } from "@omnipaper/ui/components/switch";
 import { useQuery } from "@tanstack/react-query";
 import {
+  CalendarIcon,
+  HashIcon,
+  LinkIcon,
+  ListIcon,
+  type LucideIcon,
+  ToggleLeftIcon,
+  TypeIcon,
+} from "lucide-react";
+import {
   orgPropertyDefinitionsQuery,
   type PropertyDefinition,
 } from "@/features/custom-properties/queries/custom-properties";
@@ -27,7 +36,17 @@ const NONE_VALUE = "__none__";
 
 type DocumentPropertyValue = DocumentDetail["customProperties"][number];
 
+const TYPE_ICONS: Record<PropertyDefinition["type"], LucideIcon> = {
+  text: TypeIcon,
+  url: LinkIcon,
+  number: HashIcon,
+  date: CalendarIcon,
+  boolean: ToggleLeftIcon,
+  select: ListIcon,
+};
+
 type EditorProps = {
+  id: string;
   definition: PropertyDefinition;
   value: unknown;
   onSet: (value: unknown) => void;
@@ -36,14 +55,18 @@ type EditorProps = {
 
 // Edits are optimistic, so the field never disables while a save is in flight — the value updates
 // instantly and reconciles on settle.
-function PropertyValueEditor({ definition, value, onSet, onClear }: EditorProps) {
+function PropertyValueEditor({ id, definition, value, onSet, onClear }: EditorProps) {
   if (definition.type === "boolean") {
+    // Wrapped so the row's borderless-button styling doesn't reach the switch.
     return (
-      <Switch
-        checked={value === true}
-        aria-label={definition.name}
-        onCheckedChange={(c) => onSet(c)}
-      />
+      <div className="flex h-9 items-center px-2">
+        <Switch
+          id={id}
+          checked={value === true}
+          aria-label={definition.name}
+          onCheckedChange={(c) => onSet(c)}
+        />
+      </div>
     );
   }
 
@@ -64,7 +87,7 @@ function PropertyValueEditor({ definition, value, onSet, onClear }: EditorProps)
           }
         }}
       >
-        <SelectTrigger className="w-full" aria-label={definition.name}>
+        <SelectTrigger id={id} className="w-full" aria-label={definition.name}>
           <SelectValue placeholder={EMPTY_LABEL} />
         </SelectTrigger>
         <SelectContent>
@@ -84,9 +107,11 @@ function PropertyValueEditor({ definition, value, onSet, onClear }: EditorProps)
     return (
       <Input
         key={String(current ?? "")}
+        id={id}
         type="number"
         defaultValue={current ?? ""}
         aria-label={definition.name}
+        placeholder={EMPTY_LABEL}
         onBlur={(e) => {
           const raw = e.target.value.trim();
           if (raw === "") {
@@ -109,6 +134,7 @@ function PropertyValueEditor({ definition, value, onSet, onClear }: EditorProps)
     return (
       <Input
         key={current}
+        id={id}
         type="date"
         defaultValue={current}
         aria-label={definition.name}
@@ -131,9 +157,11 @@ function PropertyValueEditor({ definition, value, onSet, onClear }: EditorProps)
   return (
     <Input
       key={current}
+      id={id}
       type={definition.type === "url" ? "url" : "text"}
       defaultValue={current}
       aria-label={definition.name}
+      placeholder={EMPTY_LABEL}
       onBlur={(e) => {
         const v = e.target.value.trim();
         if (v === current) {
@@ -192,14 +220,19 @@ export function CustomPropertyFields({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-1">
       {definitions.map((definition) => {
         const suggestion = suggestions.find((s) => s.customPropertyDefinitionId === definition.id);
+        const Icon = TYPE_ICONS[definition.type];
+        const fieldId = `doc-prop-${definition.id}`;
 
         return (
-          <div key={definition.id} className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-1.5">
-              <Label>{definition.name}</Label>
+          <div key={definition.id} className="metadata-row">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <Label htmlFor={fieldId} className="min-w-0 text-[13px] text-muted-foreground">
+                <Icon className="size-4 shrink-0" />
+                <span className="break-words leading-tight">{definition.name}</span>
+              </Label>
               {suggestion && (
                 <InlineSuggestion
                   orgId={orgId}
@@ -212,6 +245,7 @@ export function CustomPropertyFields({
               )}
             </div>
             <PropertyValueEditor
+              id={fieldId}
               definition={definition}
               value={valueByDefinition.get(definition.id)}
               // A select sends a bare option id to the API, but the detail stores the resolved
