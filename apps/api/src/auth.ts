@@ -11,6 +11,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, organization } from "better-auth/plugins";
+import { CLIENT_IP_HEADER } from "./lib/client-ip";
 import { authLogger } from "./logger";
 
 const ID_PREFIXES: Record<string, string> = {
@@ -39,6 +40,10 @@ export const auth = betterAuth({
       generateId: ({ model }) => createId(ID_PREFIXES[model] ?? model),
     },
     trustedProxyHeaders: true,
+    // Filled by app.ts from the socket and trusted proxies; raw X-Forwarded-For is client-controlled.
+    ipAddress: {
+      ipAddressHeaders: [CLIENT_IP_HEADER],
+    },
   },
   emailAndPassword: {
     enabled: true,

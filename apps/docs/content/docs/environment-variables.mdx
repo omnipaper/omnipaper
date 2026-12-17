@@ -17,8 +17,9 @@ is configured in the UI. See [Installation](/installation) for the minimal set.
 
 ## Networking
 
-| Variable                | Default              | Description                                                                   |
-| ----------------------- | -------------------- | ----------------------------------------------------------------------------- |
-| `APP_URL`               | derived from request | Public URL of your instance. See [Installation](/installation#custom-domain). |
-| `EXTRA_TRUSTED_ORIGINS` | —                    | Comma separated extra origins for CORS and auth.                              |
-| `PORT`                  | `3000`               | Port the app listens on inside the container.                                 |
+| Variable                | Default              | Description                                                                                                                                                                                             |
+| ----------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`               | derived from request | Public URL of your instance. See [Installation](/installation#custom-domain).                                                                                                                           |
+| `EXTRA_TRUSTED_ORIGINS` | —                    | Comma separated extra origins for CORS and auth.                                                                                                                                                        |
+| `PORT`                  | `3000`               | Port the app listens on inside the container.                                                                                                                                                           |
+| `TRUSTED_PROXIES`       | private ranges       | Comma separated IPs/CIDRs of your reverse proxy. Only these may set `X-Forwarded-For`, which login rate limiting uses. Default: `127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1/128,fc00::/7`. |
