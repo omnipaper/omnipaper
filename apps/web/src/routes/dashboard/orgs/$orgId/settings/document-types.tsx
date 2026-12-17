@@ -19,13 +19,7 @@ function DocumentTypesPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div>
-        <h1 className="font-semibold text-2xl">Document types</h1>
-        <p className="text-muted-foreground text-sm">
-          Categories you assign to documents. A description helps you (and, later, automatic
-          classification) decide when each type applies.
-        </p>
-      </div>
+      <h1 className="font-semibold text-2xl">Document types</h1>
       <DocumentTypesManager orgId={orgId} />
     </div>
   );

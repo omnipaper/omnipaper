@@ -11,7 +11,7 @@ export function FilterActions({ orgId, fileView = false }: { orgId: string; file
   const visibleFields = fileView ? fields.filter((f) => f.key !== "path") : fields;
 
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {fileView ? null : <SaveViewButton orgId={orgId} />}
       <AddFilterMenu
         fields={visibleFields}

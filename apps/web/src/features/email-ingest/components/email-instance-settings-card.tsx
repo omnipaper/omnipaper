@@ -1,10 +1,4 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@omnipaper/ui/components/card";
+import { Card, CardContent } from "@omnipaper/ui/components/card";
 import { Label } from "@omnipaper/ui/components/label";
 import { Switch } from "@omnipaper/ui/components/switch";
 import { useQuery } from "@tanstack/react-query";
@@ -20,17 +14,12 @@ export function EmailInstanceSettingsCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Instance settings</CardTitle>
-        <CardDescription>Applies to every organization on this instance.</CardDescription>
-      </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between gap-4">
           <div className="flex flex-col gap-1">
             <Label htmlFor="allow-internal-hosts">Allow internal mail hosts</Label>
             <p className="text-muted-foreground text-xs">
-              Permit IMAP servers on private networks (127.x, 10.x, 192.168.x). Turn this on for
-              self-hosted setups with a LAN mail server; keep it off on public deployments.
+              127.x, 10.x, 192.168.x. Keep off on public instances.
             </p>
           </div>
           <Switch

@@ -19,10 +19,7 @@ function TagsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div>
-        <h1 className="font-semibold text-2xl">Tags</h1>
-        <p className="text-muted-foreground text-sm">Manage the organization's tags.</p>
-      </div>
+      <h1 className="font-semibold text-2xl">Tags</h1>
       <TagsManager orgId={orgId} />
     </div>
   );

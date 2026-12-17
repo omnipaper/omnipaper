@@ -1,14 +1,11 @@
 import {
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@omnipaper/ui/components/sidebar";
 import { Link, useLocation } from "@tanstack/react-router";
 import { XIcon } from "lucide-react";
+import { SidebarSection } from "@/components/sidebar-section";
 import { fileTypeIcon } from "@/features/documents/components/document-thumbnail";
 import { removeRecent, useRecentDocuments } from "./recent-documents-store";
 
@@ -21,32 +18,27 @@ export function RecentDocuments({ orgId }: { orgId: string }) {
   }
 
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Open documents</SidebarGroupLabel>
-      <SidebarGroupContent>
-        <SidebarMenu>
-          {recent.map((doc) => (
-            <SidebarMenuItem key={doc.id}>
-              <SidebarMenuButton asChild isActive={pathname.includes(`/documents/${doc.id}`)}>
-                <Link to="/dashboard/orgs/$orgId/documents/$id" params={{ orgId, id: doc.id }}>
-                  <RecentDocIcon mimeType={doc.mimeType} />
-                  <span className="truncate" title={doc.title}>
-                    {doc.title}
-                  </span>
-                </Link>
-              </SidebarMenuButton>
-              <SidebarMenuAction
-                showOnHover
-                onClick={() => removeRecent(orgId, doc.id)}
-                aria-label={`Close ${doc.title}`}
-              >
-                <XIcon />
-              </SidebarMenuAction>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+    <SidebarSection label="Open documents">
+      {recent.map((doc) => (
+        <SidebarMenuItem key={doc.id}>
+          <SidebarMenuButton asChild isActive={pathname.includes(`/documents/${doc.id}`)}>
+            <Link to="/dashboard/orgs/$orgId/documents/$id" params={{ orgId, id: doc.id }}>
+              <RecentDocIcon mimeType={doc.mimeType} />
+              <span className="truncate" title={doc.title}>
+                {doc.title}
+              </span>
+            </Link>
+          </SidebarMenuButton>
+          <SidebarMenuAction
+            showOnHover
+            onClick={() => removeRecent(orgId, doc.id)}
+            aria-label={`Close ${doc.title}`}
+          >
+            <XIcon />
+          </SidebarMenuAction>
+        </SidebarMenuItem>
+      ))}
+    </SidebarSection>
   );
 }
 

@@ -19,12 +19,7 @@ export const Route = createFileRoute("/dashboard/orgs/$orgId/settings/storage")(
 function StoragePage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <div>
-        <h1 className="font-semibold text-2xl">Storage</h1>
-        <p className="text-muted-foreground text-sm">
-          S3-compatible bucket where your documents are stored.
-        </p>
-      </div>
+      <h1 className="font-semibold text-2xl">Storage</h1>
       <StorageSettingsForm />
     </div>
   );

@@ -56,8 +56,8 @@ export function SelectionBar({ orgId }: { orgId: string }) {
   }
 
   return (
-    <div className="-translate-x-1/2 fade-in slide-in-from-bottom-4 fixed bottom-6 left-1/2 z-50 flex animate-in items-center gap-2 rounded-lg border bg-background px-3 py-2 shadow-lg">
-      <span className="font-medium text-sm">
+    <div className="-translate-x-1/2 fade-in slide-in-from-bottom-4 fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] flex-wrap justify-center max-md:justify-between max-md:[&>button[data-slot=button]]:flex-1 animate-in items-center gap-2 rounded-xl border bg-background px-3 py-2 shadow-lg">
+      <span className="font-medium text-sm max-md:mr-auto">
         {allSelected ? "All matching documents selected" : `${count} selected`}
       </span>
       {!allSelected ? (
@@ -69,14 +69,14 @@ export function SelectionBar({ orgId }: { orgId: string }) {
           Select all matching
         </button>
       ) : null}
-      <div className="mx-1 h-4 w-px bg-border" />
+      <div className="mx-1 h-4 w-px bg-border max-md:m-0 max-md:h-0 max-md:basis-full" />
       <Button size="sm" variant="outline" onClick={open}>
         <ChevronsRightIcon />
-        Open
+        <span className="max-[420px]:sr-only">Open</span>
       </Button>
       <Button size="sm" variant="outline" onClick={download} disabled={exportDocs.isPending}>
         {exportDocs.isPending ? <Loader2Icon className="animate-spin" /> : <DownloadIcon />}
-        Download
+        <span className="max-[420px]:sr-only">Download</span>
       </Button>
       {/* Hidden while "all matching" is active: that selection has no client-side count, and this
           deletion is permanent, so there would be nothing meaningful to confirm against. */}
@@ -85,7 +85,7 @@ export function SelectionBar({ orgId }: { orgId: string }) {
           <AlertDialogTrigger asChild>
             <Button size="sm" variant="destructive" disabled={deleteDocs.isPending}>
               {deleteDocs.isPending ? <Loader2Icon className="animate-spin" /> : <Trash2Icon />}
-              Delete
+              <span className="max-[420px]:sr-only">Delete</span>
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -111,7 +111,7 @@ export function SelectionBar({ orgId }: { orgId: string }) {
       ) : null}
       <Button size="sm" variant="ghost" onClick={clear}>
         <XIcon />
-        Clear
+        <span className="max-[420px]:sr-only">Clear</span>
       </Button>
     </div>
   );

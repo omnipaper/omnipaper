@@ -321,9 +321,7 @@ export function MembersManager({ orgId }: { orgId: string }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Remove {memberToRemove?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              They lose access to this organization. You can invite them again later.
-            </AlertDialogDescription>
+            <AlertDialogDescription>They lose access to this organization.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -355,10 +353,7 @@ function InviteDialogBody({ orgId, onDone }: { orgId: string; onDone: () => void
     <>
       <DialogHeader>
         <DialogTitle>Invite member</DialogTitle>
-        <DialogDescription>
-          Creates an invitation. There's no email delivery yet — copy its link from the list and
-          send it yourself.
-        </DialogDescription>
+        <DialogDescription>No email is sent. Copy the invite link from the list.</DialogDescription>
       </DialogHeader>
       <form
         onSubmit={(event) => {

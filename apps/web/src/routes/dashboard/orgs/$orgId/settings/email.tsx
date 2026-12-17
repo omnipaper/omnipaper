@@ -19,12 +19,7 @@ function EmailPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <div>
-        <h1 className="font-semibold text-2xl">Email intake</h1>
-        <p className="text-muted-foreground text-sm">
-          Connect mailboxes and ingest email attachments as documents.
-        </p>
-      </div>
+      <h1 className="font-semibold text-2xl">Email intake</h1>
       <EmailIngestManager orgId={orgId} />
     </div>
   );

@@ -8,7 +8,7 @@ import {
 import { cn } from "@omnipaper/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { BookmarkPlusIcon, ChevronDownIcon } from "lucide-react";
+import { BookmarkPlusIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -32,7 +32,7 @@ import { SaveViewDialog } from "./save-view-dialog";
 //   • no active saved view + something filtered → "Save view" (create).
 //   • active saved view that the user has since edited → dirty triad: Save / Save as new / Reset.
 // A clean active view (live state == snapshot) shows nothing — there's nothing to do.
-export function SaveViewButton({ orgId }: { orgId: string }) {
+export function SaveViewButton({ orgId, compact = false }: { orgId: string; compact?: boolean }) {
   const navigate = useNavigate();
   const search = useDocumentSearch();
   const patch = useDocumentSearchPatch();
@@ -93,13 +93,32 @@ export function SaveViewButton({ orgId }: { orgId: string }) {
     />
   );
 
+  if (compact) {
+    if (!hasSavableState(currentState) || (activeView && !dirty)) return null;
+    return (
+      <>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Save as new view"
+          title="Save as new view"
+          onClick={() => setDialog("fork")}
+        >
+          <PlusIcon />
+        </Button>
+        {dialogNode}
+      </>
+    );
+  }
+
   if (activeView && dirty) {
     return (
       <div className="flex items-stretch">
         <Button
           variant="outline"
           size="sm"
-          className={cn(pillControl, "rounded-l-full rounded-r-none px-3")}
+          className={cn(pillControl, "rounded-l-lg rounded-r-none px-3")}
           onClick={handleOverwrite}
           disabled={update.isPending}
         >
@@ -110,7 +129,7 @@ export function SaveViewButton({ orgId }: { orgId: string }) {
             <Button
               variant="outline"
               size="sm"
-              className={cn(pillControl, "rounded-r-full rounded-l-none border-l-0 px-2")}
+              className={cn(pillControl, "rounded-r-lg rounded-l-none border-l-0 px-2")}
               aria-label="More save options"
             >
               <ChevronDownIcon />
@@ -132,7 +151,7 @@ export function SaveViewButton({ orgId }: { orgId: string }) {
         <Button
           variant="outline"
           size="sm"
-          className={cn(pillControl, "rounded-full px-3")}
+          className={cn(pillControl, "rounded-lg px-3")}
           onClick={() => setDialog("create")}
         >
           <BookmarkPlusIcon />

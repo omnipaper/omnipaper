@@ -2,7 +2,7 @@ import { Button } from "@omnipaper/ui/components/button";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
-import { getLastListSearch } from "@/features/documents/filters/last-list-search";
+import { getLastListSearch, lastListRoute } from "@/features/documents/filters/last-list-search";
 import type { DocumentNavigation } from "@/features/documents/navigation/use-document-navigation";
 
 type StepTarget = { id: string } | { home: true } | null;
@@ -20,13 +20,13 @@ function StepButton({
 }) {
   if (!target) {
     return (
-      <Button variant="outline" size="icon-sm" disabled aria-label={label}>
+      <Button variant="ghost" size="icon" disabled aria-label={label}>
         {children}
       </Button>
     );
   }
   return (
-    <Button variant="outline" size="icon-sm" asChild aria-label={label} title={label}>
+    <Button variant="ghost" size="icon" asChild aria-label={label} title={label}>
       {"home" in target ? (
         <Link to="/dashboard/orgs/$orgId" params={{ orgId }}>
           {children}
@@ -57,6 +57,10 @@ export function DetailNav({
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement;
       if (
+        e.defaultPrevented ||
+        target.closest?.(
+          '[role="tablist"], [role="menu"], [role="dialog"], [role="alertdialog"]',
+        ) ||
         e.metaKey ||
         e.ctrlKey ||
         e.altKey ||
@@ -84,30 +88,36 @@ export function DetailNav({
   return (
     <div className="flex items-center gap-1">
       <Button
-        variant="outline"
-        size="icon-sm"
+        variant="ghost"
+        size="icon"
         asChild
         aria-label="Close document"
         title="Back to documents"
       >
-        <Link to="/dashboard/orgs/$orgId/documents" params={{ orgId }} search={backSearch}>
+        <Link to={lastListRoute(orgId)} params={{ orgId }} search={backSearch}>
           <XIcon />
         </Link>
       </Button>
-      <StepButton
-        orgId={orgId}
-        target={previousId ? { id: previousId } : null}
-        label="Previous document"
-      >
-        <ChevronLeftIcon />
-      </StepButton>
-      <StepButton
-        orgId={orgId}
-        target={next}
-        label={finishToHome ? "Done, back to Home" : "Next document"}
-      >
-        <ChevronRightIcon />
-      </StepButton>
+      {known && (
+        <>
+          <span className="mx-1 h-4 w-px bg-border" />
+          <StepButton
+            orgId={orgId}
+            target={previousId ? { id: previousId } : null}
+            label="Previous document"
+          >
+            <ChevronLeftIcon />
+          </StepButton>
+          <span className="text-xs tabular-nums">{navigation.position}</span>
+          <StepButton
+            orgId={orgId}
+            target={next}
+            label={finishToHome ? "Done, back to Home" : "Next document"}
+          >
+            <ChevronRightIcon />
+          </StepButton>
+        </>
+      )}
     </div>
   );
 }

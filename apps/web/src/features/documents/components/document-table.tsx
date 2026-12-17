@@ -3,7 +3,7 @@ import type { FolderNode } from "@omnipaper/shared/storage-paths";
 import { cn } from "@omnipaper/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon, FolderIcon } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { fileTypeIcon } from "@/features/documents/components/document-thumbnail";
 import type { DocumentRow } from "@/features/documents/queries/documents";
 import { SelectCheckbox } from "@/features/documents/selection/select-checkbox";
@@ -15,6 +15,8 @@ import {
   formatInstantDate,
   formatRelativeDay,
 } from "@/lib/format";
+import { FileActions } from "./file-actions";
+import { QuickPreview } from "./quick-preview";
 
 export type DocumentColumnKey =
   | "fileType"
@@ -128,14 +130,16 @@ export function DocumentTable({
     onSortChange: (sort: SortState) => void;
   };
 }) {
+  const [preview, setPreview] = useState<string>();
   const cols = columns.map((key) => ({ key, ...COLUMNS[key] }));
 
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <div className="overflow-x-auto rounded-xl border">
+      <QuickPreview documents={documents} orgId={orgId} selected={preview} onSelect={setPreview} />
       <div className="w-fit min-w-full">
-        <div className="flex items-center border-b text-muted-foreground text-xs">
+        <div className="flex items-center border-b pr-9 bg-muted/60 font-medium text-muted-foreground text-xs">
           {selection ? (
-            <span className="sticky left-0 z-10 flex items-center self-stretch bg-background py-2 pr-3 pl-4">
+            <span className="sticky left-0 z-10 flex items-center self-stretch bg-muted py-2 pr-3 pl-4">
               <SelectCheckbox
                 checked={selection.allChecked}
                 onToggle={() => selection.onToggleAll()}
@@ -166,9 +170,9 @@ export function DocumentTable({
             ))}
           </div>
         </div>
-        <ul className="divide-y">
+        <ul className="divide-y divide-border/70">
           {folders?.map((folder) => (
-            <li key={folder.path} className="group flex items-center hover:bg-accent">
+            <li key={folder.path} className="group flex items-center pr-9 hover:bg-accent">
               {selection ? (
                 <span className="sticky left-0 z-10 flex items-center self-stretch bg-background pr-3 pl-4 group-hover:bg-accent">
                   <span aria-hidden className="w-4 shrink-0" />
@@ -216,6 +220,12 @@ export function DocumentTable({
                 <Link
                   to="/dashboard/orgs/$orgId/documents/$id"
                   params={{ orgId, id: doc.id }}
+                  onKeyDown={(event) => {
+                    if (event.key === " ") {
+                      event.preventDefault();
+                      setPreview(doc.id);
+                    }
+                  }}
                   className={cn(
                     "flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-4",
                     !selection && "pl-4",
@@ -251,6 +261,12 @@ export function DocumentTable({
                     </span>
                   ))}
                 </Link>
+                <FileActions
+                  className="mr-2 text-muted-foreground"
+                  orgId={orgId}
+                  doc={doc}
+                  onPreview={setPreview}
+                />
               </li>
             );
           })}

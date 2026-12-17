@@ -5,9 +5,9 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   FileUpIcon,
-  HardDriveIcon,
-  KeyIcon,
-  RocketIcon,
+  CloudIcon,
+  ScanTextIcon,
+  ListChecksIcon,
   XIcon,
 } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
@@ -31,17 +31,18 @@ export function OnboardingChecklist({ orgId }: { orgId: string }) {
   const doneCount = Number(storageConfigured) + Number(hasDocuments) + Number(ocrConfigured);
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border bg-background shadow-lg">
-      <div className="flex items-center gap-2 border-b px-4 py-3">
-        <RocketIcon className="size-4 shrink-0 text-primary" />
+    <div className="mx-3 mb-2 shrink-0 rounded-xl border bg-background/70">
+      <div className="flex items-center gap-1.5 px-3 py-2.5">
+        <ListChecksIcon className="size-4 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
-          <p className="font-medium text-sm leading-none">Get started</p>
+          <p className="font-medium text-[13px] leading-none">Get started</p>
           <p className="mt-1 text-muted-foreground text-xs tabular-nums">{doneCount} of 3 done</p>
         </div>
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
           className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          aria-expanded={!collapsed}
           aria-label={collapsed ? "Expand checklist" : "Collapse checklist"}
         >
           {collapsed ? (
@@ -61,20 +62,20 @@ export function OnboardingChecklist({ orgId }: { orgId: string }) {
       </div>
 
       {collapsed ? null : (
-        <ul className="flex flex-col gap-1 p-2">
-          <Task done={storageConfigured} icon={HardDriveIcon} title="Connect storage">
+        <ul className="flex flex-col gap-1 border-t p-1.5">
+          <Task done={storageConfigured} icon={CloudIcon} title="Connect storage">
             <TaskLink to="/dashboard/orgs/$orgId/settings/storage" orgId={orgId}>
-              Connect an S3-compatible bucket (S3, R2, MinIO) to store your files.
+              Choose an S3 bucket.
             </TaskLink>
           </Task>
-          <Task done={ocrConfigured} icon={KeyIcon} title="Set up OCR">
+          <Task done={ocrConfigured} icon={ScanTextIcon} title="Set up OCR">
             <TaskLink to="/dashboard/orgs/$orgId/settings/ocr" orgId={orgId}>
-              Make scans and PDFs searchable with Mistral OCR.
+              Make scanned text searchable.
             </TaskLink>
           </Task>
-          <Task done={hasDocuments} icon={FileUpIcon} title="Upload your first document">
+          <Task done={hasDocuments} icon={FileUpIcon} title="Upload a document">
             <TaskLink to="/dashboard/orgs/$orgId/documents" orgId={orgId}>
-              Drag a PDF or image in, or use the upload button.
+              Add a PDF or image.
             </TaskLink>
           </Task>
         </ul>
@@ -95,16 +96,18 @@ function Task({
   children?: ReactNode;
 }) {
   return (
-    <li className="flex gap-3 rounded-lg p-2">
+    <li className="flex relative gap-2 rounded-lg p-2 has-[a]:hover:bg-muted">
       {done ? (
-        <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-green-600 text-white">
+        <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-primary text-white">
           <CheckIcon className="size-3" strokeWidth={3} />
         </span>
       ) : (
-        <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+        <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       )}
       <div className="min-w-0 flex-1">
-        <span className={cn("font-medium text-sm", done && "text-muted-foreground line-through")}>
+        <span
+          className={cn("font-medium text-[13px]", done && "text-muted-foreground line-through")}
+        >
           {title}
         </span>
         {done ? null : children}
@@ -129,7 +132,7 @@ function TaskLink({
     <Link
       to={to}
       params={{ orgId }}
-      className="mt-0.5 block text-muted-foreground text-xs hover:text-foreground hover:underline"
+      className="after:absolute after:inset-0 mt-0.5 block text-muted-foreground text-xs hover:text-foreground hover:underline"
     >
       {children}
     </Link>

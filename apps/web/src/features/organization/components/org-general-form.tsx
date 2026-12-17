@@ -11,13 +11,7 @@ import {
   AlertDialogTrigger,
 } from "@omnipaper/ui/components/alert-dialog";
 import { Button } from "@omnipaper/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@omnipaper/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@omnipaper/ui/components/card";
 import { Input } from "@omnipaper/ui/components/input";
 import { Label } from "@omnipaper/ui/components/label";
 import { useQuery } from "@tanstack/react-query";
@@ -57,8 +51,7 @@ export function OrgGeneralForm({ orgId }: { orgId: string }) {
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader>
-          <CardTitle>General</CardTitle>
-          <CardDescription>The display name of this organization.</CardDescription>
+          <CardTitle>Organization name</CardTitle>
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="flex flex-col gap-4">
@@ -81,10 +74,7 @@ export function OrgGeneralForm({ orgId }: { orgId: string }) {
       {isOwner ? (
         <Card className="border-destructive/50">
           <CardHeader>
-            <CardTitle>Danger zone</CardTitle>
-            <CardDescription>
-              Deleting the organization permanently removes all of its documents.
-            </CardDescription>
+            <CardTitle>Delete organization</CardTitle>
           </CardHeader>
           <CardContent>
             {isOnlyOrganization ? (
@@ -100,8 +90,7 @@ export function OrgGeneralForm({ orgId }: { orgId: string }) {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Delete this organization?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This permanently deletes the organization and every document in it. This
-                      action cannot be undone.
+                      All its documents are deleted. This can't be undone.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

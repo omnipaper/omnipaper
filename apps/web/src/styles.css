@@ -1,3 +1,233 @@
 @import "@omnipaper/ui/globals.css";
 
 @source "../../../packages/ui/src";
+
+.app-header {
+  @apply flex h-[72px] shrink-0 items-center gap-3 bg-sidebar pr-5 max-md:h-16 max-md:gap-2 max-md:px-3;
+}
+.wordmark {
+  @apply flex items-center gap-2 text-[21px] font-bold tracking-[-0.05em] text-foreground;
+}
+.workspace-content {
+  @apply bg-background md:mr-4 md:mb-4 md:rounded-[20px] md:ring-1 md:ring-black/[0.025] dark:md:ring-white/5;
+  container-type: inline-size;
+}
+[data-slot="sidebar-container"] {
+  border: 0;
+}
+[data-slot="sidebar-group"] {
+  @apply px-3;
+}
+[data-slot="sidebar-group-label"] {
+  @apply mb-1 px-3 text-xs font-medium text-muted-foreground;
+}
+[data-slot="sidebar-menu-button"] {
+  @apply min-h-10 gap-3 rounded-xl text-sm;
+}
+[data-slot="sidebar-menu-button"][data-active="true"] {
+  @apply bg-[#e7e4ff] font-medium text-sidebar-primary dark:bg-[#343052];
+}
+[data-slot="sidebar-menu-button"] > svg {
+  @apply size-[18px] stroke-[1.7];
+}
+[data-slot="sidebar-footer"] {
+  @apply border-t border-sidebar-border p-3;
+}
+[data-slot="avatar-fallback"] {
+  @apply bg-[#dfd9ff] font-semibold text-[#4c32be];
+}
+.archive-page {
+  @apply flex flex-col gap-7 px-4 pt-5 pb-20 sm:px-7 sm:pt-6;
+}
+.archive-title {
+  @apply text-[26px] font-semibold leading-8 tracking-[-0.035em] [overflow-wrap:anywhere];
+}
+.section-title {
+  @apply text-[17px] font-semibold tracking-[-0.025em];
+}
+.archive-grid,
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+@container (width >= 1320px) {
+  .archive-grid {
+    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  }
+}
+@container (width < 940px) {
+  .archive-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .folder-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (width < 700px) {
+  .archive-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .archive-grid,
+  .folder-grid {
+    gap: 12px;
+  }
+}
+.folder-tile {
+  @apply flex min-w-0 items-center gap-3 rounded-xl border border-transparent bg-[#f4f4fa] px-4 py-4 text-left text-[13px] font-medium transition-colors hover:border-primary/20 hover:bg-accent max-sm:gap-2 max-sm:px-3 dark:bg-muted;
+}
+.folder-icon {
+  position: relative;
+  width: 30px;
+  height: 20px;
+  flex-shrink: 0;
+  background: #6746db;
+  border-radius: 2px 4px 4px 4px;
+  box-shadow: 0 2px 3px #442da21c;
+}
+.folder-icon::before,
+.folder-icon::after {
+  content: "";
+  position: absolute;
+}
+.folder-icon::before {
+  top: -3px;
+  width: 49%;
+  height: 5px;
+  border-radius: 3px 5px 0 0;
+  background: inherit;
+}
+.folder-icon::after {
+  inset: 4px 0 0;
+  border-radius: 3px;
+  background: linear-gradient(#ac9aff, #876df2);
+  box-shadow: 0 -2px 0 -0.5px #ded7ff;
+}
+.file-card {
+  @apply relative min-w-0 rounded-[14px] border bg-card transition-colors hover:border-primary/40 focus-within:border-primary/50;
+}
+.file-card[data-selected="true"] {
+  @apply border-primary bg-accent ring-1 ring-primary;
+}
+.document-mat {
+  @apply relative flex items-center justify-center overflow-hidden rounded-t-[13px] border-b bg-[#f0f1f6] dark:bg-muted;
+  aspect-ratio: 1.55;
+}
+.document-image {
+  position: absolute;
+  top: 12%;
+  width: 76%;
+  height: auto;
+  box-shadow: 0 1px 7px #14172e20;
+  @apply transition-transform duration-200 motion-safe:group-hover:-translate-y-1;
+}
+.file-actions {
+  position: absolute;
+  right: 5px;
+  top: calc(100cqw / 1.55 + 8px);
+  @apply text-muted-foreground;
+}
+.file-card {
+  container-type: inline-size;
+}
+.paper-surface {
+  @apply bg-muted;
+}
+.auth-page {
+  @apply bg-sidebar;
+}
+.auth-page [data-slot="card"] {
+  @apply rounded-2xl p-3 py-8 shadow-sm;
+}
+.auth-page [data-slot="card-title"] {
+  @apply text-2xl font-semibold tracking-tight;
+}
+.auth-page input,
+.auth-page button[type="submit"] {
+  @apply h-10;
+}
+.viewer[data-slot="dialog-content"] {
+  @apply h-svh w-screen max-w-none grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-3 rounded-none bg-[#111113] p-4 text-white sm:px-8;
+}
+.viewer [data-slot="button"]:not(a):hover {
+  @apply bg-white/15 text-white;
+}
+.viewer a {
+  @apply bg-white text-black hover:bg-white/90;
+}
+
+@media (max-width: 639px) {
+  .archive-page {
+    gap: 1.35rem;
+  }
+  .file-actions {
+    top: calc(100cqw / 1.55 + 7px);
+  }
+  .archive-grid .file-card > a > div:last-child {
+    padding-inline: 9px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="sidebar-header"]:not(:hover):not(:focus-within) .sidebar-close {
+    opacity: 0;
+  }
+}
+.sidebar-section [data-slot="sidebar-menu-button"] {
+  @apply min-h-9 gap-2.5 pl-4 text-[13px];
+}
+.sidebar-section [data-slot="sidebar-menu-button"] > svg {
+  @apply size-4;
+}
+.sidebar-section [data-slot="sidebar-menu-action"] {
+  top: 8px;
+  right: 8px;
+}
+
+.document-tabs[data-slot="tabs-list"] {
+  height: 40px;
+}
+.document-tabs [data-slot="tabs-trigger"] {
+  @apply flex-none px-0 text-[13px];
+}
+.document-tabs [data-slot="tabs-trigger"][data-state="active"] {
+  color: var(--primary);
+}
+.document-tabs [data-slot="tabs-trigger"]::after {
+  background: var(--primary);
+  bottom: -4px;
+}
+.metadata-row {
+  display: grid;
+  grid-template-columns: 31% minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.metadata-row > :is(input, button) {
+  @apply h-9 min-w-0 rounded-md border-transparent bg-transparent px-2 text-[13px] shadow-none;
+}
+.metadata-row > :is(input, button):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--muted);
+}
+.metadata-row > button svg {
+  @apply size-3.5;
+}
+
+.management-page {
+  @apply px-4 pt-5 pb-20 sm:px-7 sm:pt-6;
+}
+.management-page h1 {
+  @apply text-[26px] font-semibold leading-8 tracking-[-0.035em];
+}
+.management-page h1 + p {
+  @apply mt-1 leading-6;
+}
+.management-page [data-slot="card"] {
+  @apply rounded-xl border shadow-none ring-0;
+}
+.management-page [data-slot="card-title"] {
+  @apply font-semibold tracking-tight;
+}
+.management-page :is([data-slot="input"], [data-slot="select-trigger"]) {
+  @apply min-h-9 rounded-lg shadow-none;
+}

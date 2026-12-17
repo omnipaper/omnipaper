@@ -13,8 +13,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
-  SidebarSeparator,
-  SidebarTrigger,
+  useSidebar,
 } from "@omnipaper/ui/components/sidebar";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -27,24 +26,30 @@ import {
 } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
-  ActivityIcon,
+  ChartColumnIcon,
   Building2Icon,
   FilesIcon,
-  FileTypeIcon,
+  ShapesIcon,
   FolderIcon,
   FolderTreeIcon,
-  HardDriveIcon,
+  CloudIcon,
   HomeIcon,
-  KeyIcon,
-  MailIcon,
+  ScanTextIcon,
+  InboxIcon,
+  MailboxIcon,
+  MenuIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  XIcon,
   SettingsIcon,
-  SlidersHorizontalIcon,
-  SparklesIcon,
+  ListTreeIcon,
   TagIcon,
-  UserPlusIcon,
+  UserRoundPlusIcon,
   UsersIcon,
   WorkflowIcon,
 } from "lucide-react";
+import { useEffect } from "react";
+import { AiIcon } from "@/components/ai-icon";
 import { signOut } from "@/features/auth/auth-client";
 import { DemoBanner } from "@/features/auth/components/demo-banner";
 import { sessionKeys, sessionQueryOptions } from "@/features/auth/queries/session";
@@ -73,6 +78,41 @@ export const Route = createFileRoute("/dashboard/orgs/$orgId")({
   component: OrgLayout,
 });
 
+function NavigationToggle({ inside = false }: { inside?: boolean }) {
+  const { open, isMobile, toggleSidebar } = useSidebar();
+  if (!isMobile && inside !== open) return null;
+  const Icon = isMobile
+    ? inside
+      ? XIcon
+      : MenuIcon
+    : inside
+      ? PanelLeftCloseIcon
+      : PanelLeftOpenIcon;
+  const label = inside ? "Close sidebar" : "Open sidebar";
+  return (
+    <Button
+      type="button"
+      aria-label={label}
+      title={label}
+      variant="ghost"
+      size="icon"
+      onClick={toggleSidebar}
+      className={
+        inside ? "sidebar-close text-muted-foreground" : "shrink-0 text-muted-foreground md:ml-3"
+      }
+    >
+      <Icon className="size-[18px]" />
+    </Button>
+  );
+}
+
+function CloseMobileNavigation() {
+  const { setOpenMobile } = useSidebar();
+  const href = useLocation({ select: (location) => location.href });
+  useEffect(() => setOpenMobile(false), [href, setOpenMobile]);
+  return null;
+}
+
 function OrgLayout() {
   const { orgId } = Route.useParams();
   const { upload } = useUploadDocuments(orgId);
@@ -99,12 +139,13 @@ function OrgLayout() {
   }
 
   return (
-    <SidebarProvider className="h-svh overflow-hidden">
+    <SidebarProvider key={inSettings ? "settings" : "app"} className="h-svh overflow-hidden">
       {!demoReadOnly && <GlobalDropArea onFilesDrop={upload} />}
+      <CloseMobileNavigation />
       <Sidebar>
         {inSettings ? (
           <>
-            <SidebarHeader>
+            <SidebarHeader className="h-[72px] flex-row items-center justify-between gap-0 pr-3">
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild>
@@ -115,6 +156,7 @@ function OrgLayout() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
+              <NavigationToggle inside />
             </SidebarHeader>
             <SidebarContent>
               {canManage ? (
@@ -161,7 +203,7 @@ function OrgLayout() {
                             to="/dashboard/orgs/$orgId/settings/custom-properties"
                             params={{ orgId }}
                           >
-                            <SlidersHorizontalIcon />
+                            <ListTreeIcon />
                             <span>Custom properties</span>
                           </Link>
                         </SidebarMenuButton>
@@ -175,7 +217,7 @@ function OrgLayout() {
                             to="/dashboard/orgs/$orgId/settings/document-types"
                             params={{ orgId }}
                           >
-                            <FileTypeIcon />
+                            <ShapesIcon />
                             <span>Document types</span>
                           </Link>
                         </SidebarMenuButton>
@@ -197,7 +239,7 @@ function OrgLayout() {
                       <SidebarMenuItem>
                         <SidebarMenuButton asChild isActive={pathname === `${settingsBase}/email`}>
                           <Link to="/dashboard/orgs/$orgId/settings/email" params={{ orgId }}>
-                            <MailIcon />
+                            <InboxIcon />
                             <span>Email intake</span>
                           </Link>
                         </SidebarMenuButton>
@@ -217,7 +259,7 @@ function OrgLayout() {
                           isActive={pathname === `${settingsBase}/storage`}
                         >
                           <Link to="/dashboard/orgs/$orgId/settings/storage" params={{ orgId }}>
-                            <HardDriveIcon />
+                            <CloudIcon />
                             <span>Storage</span>
                           </Link>
                         </SidebarMenuButton>
@@ -225,7 +267,7 @@ function OrgLayout() {
                       <SidebarMenuItem>
                         <SidebarMenuButton asChild isActive={pathname === `${settingsBase}/ocr`}>
                           <Link to="/dashboard/orgs/$orgId/settings/ocr" params={{ orgId }}>
-                            <KeyIcon />
+                            <ScanTextIcon />
                             <span>OCR</span>
                           </Link>
                         </SidebarMenuButton>
@@ -233,7 +275,7 @@ function OrgLayout() {
                       <SidebarMenuItem>
                         <SidebarMenuButton asChild isActive={pathname === `${settingsBase}/ai`}>
                           <Link to="/dashboard/orgs/$orgId/settings/ai" params={{ orgId }}>
-                            <SparklesIcon />
+                            <AiIcon />
                             <span>AI</span>
                           </Link>
                         </SidebarMenuButton>
@@ -247,7 +289,7 @@ function OrgLayout() {
                             to="/dashboard/orgs/$orgId/settings/email-instance"
                             params={{ orgId }}
                           >
-                            <MailIcon />
+                            <MailboxIcon />
                             <span>Email</span>
                           </Link>
                         </SidebarMenuButton>
@@ -261,7 +303,7 @@ function OrgLayout() {
                             to="/dashboard/orgs/$orgId/settings/registration"
                             params={{ orgId }}
                           >
-                            <UserPlusIcon />
+                            <UserRoundPlusIcon />
                             <span>Registration</span>
                           </Link>
                         </SidebarMenuButton>
@@ -272,7 +314,7 @@ function OrgLayout() {
                           isActive={pathname === `${settingsBase}/telemetry`}
                         >
                           <Link to="/dashboard/orgs/$orgId/settings/telemetry" params={{ orgId }}>
-                            <ActivityIcon />
+                            <ChartColumnIcon />
                             <span>Telemetry</span>
                           </Link>
                         </SidebarMenuButton>
@@ -281,6 +323,7 @@ function OrgLayout() {
                   </SidebarGroupContent>
                 </SidebarGroup>
               ) : null}
+              <OnboardingChecklist orgId={orgId} />
             </SidebarContent>
             <SidebarFooter>
               {demoReadOnly ? null : (
@@ -292,15 +335,12 @@ function OrgLayout() {
           </>
         ) : (
           <>
-            <SidebarHeader>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <div className="flex h-12 items-center gap-2 px-2">
-                    <img src="/favicon.png" alt="" className="size-8 rounded-lg" />
-                    <span className="truncate font-semibold text-sm">{config.appName}</span>
-                  </div>
-                </SidebarMenuItem>
-              </SidebarMenu>
+            <SidebarHeader className="h-[72px] flex-row items-center justify-between gap-0 pr-3">
+              <Link to="/dashboard/orgs/$orgId" params={{ orgId }} className="wordmark h-14 pl-3">
+                <img src="/favicon.png" alt="" width="36" height="36" />
+                {config.appName}
+              </Link>
+              <NavigationToggle inside />
             </SidebarHeader>
             <SidebarContent>
               <SidebarGroup>
@@ -321,7 +361,7 @@ function OrgLayout() {
                       >
                         <Link to="/dashboard/orgs/$orgId/documents" params={{ orgId }}>
                           <FilesIcon />
-                          <span>Documents</span>
+                          <span>All documents</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -332,16 +372,16 @@ function OrgLayout() {
                       >
                         <Link to="/dashboard/orgs/$orgId/documents/fileview" params={{ orgId }}>
                           <FolderIcon />
-                          <span>File view</span>
+                          <span>Folders</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   </SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
-              <SidebarSeparator />
+
               <SavedViewsSidebar orgId={orgId} />
-              <SidebarSeparator />
+
               <RecentDocuments orgId={orgId} />
               <SidebarGroup className="mt-auto">
                 <SidebarGroupContent>
@@ -367,6 +407,7 @@ function OrgLayout() {
                   </SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
+              <OnboardingChecklist orgId={orgId} />
             </SidebarContent>
             <SidebarFooter>
               {session?.user ? (
@@ -380,35 +421,32 @@ function OrgLayout() {
           </>
         )}
       </Sidebar>
-      <SidebarInset className="min-w-0">
+      <SidebarInset className="min-w-0 bg-sidebar">
         <DemoBanner />
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+        <header className="app-header">
+          <NavigationToggle />
           {inSettings ? (
             <>
-              <SidebarTrigger />
               <span className="font-medium text-sm">Settings</span>
             </>
           ) : (
             <>
-              {/* Equal flex-1 sides keep the search centered regardless of what sits on either edge. */}
-              <div className="flex flex-1">
-                <SidebarTrigger />
-              </div>
-              {onHome ? null : (
-                <DocumentSearchInput orgId={orgId} className="h-10 w-full max-w-xl" />
+              <DocumentSearchInput
+                orgId={orgId}
+                local={onHome}
+                className="h-10 min-w-0 flex-1 sm:h-11 sm:max-w-[660px]"
+              />
+              {!demoReadOnly && (
+                <UploadButton orgId={orgId} className="ml-auto h-10 shrink-0 rounded-xl sm:px-5" />
               )}
-              <div className="flex flex-1 justify-end">
-                {!demoReadOnly && <UploadButton orgId={orgId} className="h-10" />}
-              </div>
             </>
           )}
         </header>
         {/* Reserved scrollbar gutter avoids sideways shift; pages marked data-fullbleed opt out via :has(). */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-gutter-stable has-[[data-fullbleed]]:scrollbar-gutter-auto has-[[data-fullbleed]]:overflow-hidden">
+        <div className="flex workspace-content min-h-0 flex-1 flex-col overflow-y-auto has-[[data-fullbleed]]:scrollbar-gutter-auto has-[[data-fullbleed]]:overflow-hidden">
           <Outlet />
         </div>
       </SidebarInset>
-      <OnboardingChecklist orgId={orgId} />
     </SidebarProvider>
   );
 }

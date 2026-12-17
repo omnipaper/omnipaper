@@ -74,11 +74,7 @@ export function DocumentTypesManager({ orgId }: { orgId: string }) {
       </TableEmptyRow>
     );
   } else if (types.length === 0) {
-    body = (
-      <TableEmptyRow colSpan={columnCount}>
-        No document types yet. Create your first one.
-      </TableEmptyRow>
-    );
+    body = <TableEmptyRow colSpan={columnCount}>No document types yet.</TableEmptyRow>;
   } else if (filtered.length === 0) {
     body = <TableEmptyRow colSpan={columnCount}>No document types match “{search}”.</TableEmptyRow>;
   } else {

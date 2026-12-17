@@ -11,7 +11,7 @@ export const Route = createFileRoute("/dashboard/orgs/$orgId/workflows")({
     }
   },
   component: () => (
-    <div className="p-6">
+    <div className="management-page">
       <Outlet />
     </div>
   ),

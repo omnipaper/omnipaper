@@ -49,7 +49,7 @@ export function DisplayPopover({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className={cn(pillControl, "rounded-full px-3")}>
+        <Button variant="outline" size="sm" className={cn(pillControl, "rounded-lg px-3")}>
           <SlidersHorizontalIcon />
           Display
         </Button>
@@ -68,7 +68,7 @@ export function DisplayPopover({
                   className={cn(
                     "flex size-7 items-center justify-center rounded-md transition-colors",
                     view === mode
-                      ? "bg-foreground/10 text-foreground"
+                      ? "bg-primary/10 text-primary"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -122,11 +122,12 @@ export function DisplayPopover({
                 <button
                   key={property.key}
                   type="button"
+                  aria-pressed={isOn(property.key)}
                   onClick={() => toggle(property.key)}
                   className={cn(
-                    "flex min-h-7 items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm transition-colors",
+                    "flex min-h-7 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
                     isOn(property.key)
-                      ? "bg-foreground/10 text-foreground"
+                      ? "text-foreground hover:bg-muted"
                       : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
                   )}
                 >
@@ -134,7 +135,7 @@ export function DisplayPopover({
                   {property.label}
                   <CheckIcon
                     className={cn(
-                      "ml-auto size-4 shrink-0",
+                      "ml-auto size-4 shrink-0 text-primary",
                       isOn(property.key) ? "opacity-100" : "opacity-0",
                     )}
                   />

@@ -2,7 +2,6 @@ import type { FolderNode } from "@omnipaper/shared/storage-paths";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FilesIcon, SearchXIcon } from "lucide-react";
 import { type ComponentType, type ReactNode, useEffect, useMemo } from "react";
-import { PageLoader } from "@/components/page-loader";
 import { DocumentCards } from "@/features/documents/components/document-cards";
 import { DocumentRows } from "@/features/documents/components/document-rows";
 import { InfiniteScrollSentinel } from "@/features/documents/components/infinite-scroll-sentinel";
@@ -10,6 +9,7 @@ import type { FilterState } from "@/features/documents/filters/types";
 import { useDocumentSearch } from "@/features/documents/filters/use-document-search";
 import { documentsListQuery } from "@/features/documents/queries/documents";
 import { useDocumentSelection } from "@/features/documents/selection/use-document-selection";
+import { DocumentsLoading, DocumentError } from "./document-states";
 
 export function DocumentList({
   orgId,
@@ -32,7 +32,7 @@ export function DocumentList({
   const urlFilters = search.filters ?? {};
   const sort = search.sort;
 
-  const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
+  const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteQuery({
       ...documentsListQuery({ orgId, query, filters: filters ?? urlFilters, sort }),
       enabled,
@@ -48,10 +48,10 @@ export function DocumentList({
   }, [documents, selection.registerOrder]);
 
   if (enabled && isPending) {
-    return <PageLoader />;
+    return <DocumentsLoading view={view} />;
   }
   if (isError) {
-    return <p className="text-destructive">Failed to load documents.</p>;
+    return <DocumentError message="Could not load documents" onRetry={() => refetch()} />;
   }
 
   const hasCriteria = query.length > 0 || Object.keys(urlFilters).length > 0;
@@ -94,8 +94,7 @@ export function DocumentList({
         <DocumentCards
           orgId={orgId}
           documents={documents}
-          isSelected={selection.isSelected}
-          onToggle={onToggle}
+          selection={{ isSelected: selection.isSelected, onToggle }}
         />
       )}
       <InfiniteScrollSentinel
@@ -117,13 +116,13 @@ export function DocumentsEmptyState({
   hint: string;
 }) {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
-      <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-5 p-6 text-center">
+      <div className="flex h-16 w-12 -rotate-6 items-center justify-center rounded-sm border bg-background text-primary shadow-md">
         <Icon className="size-6" />
       </div>
       <div className="flex flex-col gap-1">
-        <p className="font-medium text-foreground">{title}</p>
-        <p className="max-w-xs text-muted-foreground text-sm">{hint}</p>
+        <p className="section-title text-foreground">{title}</p>
+        <p className="mx-auto max-w-xs text-muted-foreground text-sm">{hint}</p>
       </div>
     </div>
   );

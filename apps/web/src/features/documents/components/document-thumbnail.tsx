@@ -41,11 +41,31 @@ export function fileTypeIcon(mimeType: string): ComponentType<{ className?: stri
   return DocumentIcon;
 }
 
+type ThumbnailLayout = "gallery" | "preview";
+
+function Unavailable({
+  Icon,
+  layout,
+}: {
+  Icon: ComponentType<{ className?: string }>;
+  layout: ThumbnailLayout;
+}) {
+  if (layout !== "preview") return <Icon className="size-10" />;
+  return (
+    <span className="flex flex-col items-center gap-3 text-sm text-white/75">
+      <Icon className="size-14" />
+      No preview available
+    </span>
+  );
+}
+
 function Thumbnail({
+  layout,
   src,
   alt,
   Icon,
 }: {
+  layout: ThumbnailLayout;
   src: string;
   alt: string;
   Icon: ComponentType<{ className?: string }>;
@@ -62,12 +82,14 @@ function Thumbnail({
   }, []);
 
   if (status === "error") {
-    return <Icon className="size-10" />;
+    return <Unavailable layout={layout} Icon={Icon} />;
   }
 
   return (
     <>
-      {status === "loading" ? <div className="absolute inset-0 animate-pulse bg-muted" /> : null}
+      {status === "loading" ? (
+        <div className="absolute inset-0 motion-safe:animate-pulse bg-muted/50" />
+      ) : null}
       <img
         ref={ref}
         src={src}
@@ -76,7 +98,9 @@ function Thumbnail({
         onLoad={() => setStatus("loaded")}
         onError={() => setStatus("error")}
         className={cn(
-          "h-full w-full object-cover object-top outline-1 -outline-offset-1 outline-black/10 transition-opacity duration-300 group-hover:opacity-90 dark:outline-white/10",
+          layout !== "preview"
+            ? "document-image"
+            : "max-h-full max-w-full object-contain drop-shadow-[0_6px_12px_#1d241b24]",
           status === "loaded" ? "opacity-100" : "opacity-0",
         )}
       />
@@ -87,17 +111,27 @@ function Thumbnail({
 export function DocumentThumbnail({
   orgId,
   doc,
+  layout = "gallery",
 }: {
   orgId: string;
+  layout?: ThumbnailLayout;
   doc: Pick<DocumentRow, "id" | "title" | "mimeType" | "thumbnailStatus">;
 }) {
   const Icon = fileTypeIcon(doc.mimeType);
 
   if (doc.thumbnailStatus === "completed") {
-    return <Thumbnail src={thumbnailUrl(orgId, doc.id)} alt={doc.title} Icon={Icon} />;
+    return (
+      <Thumbnail
+        key={doc.id}
+        layout={layout}
+        src={thumbnailUrl(orgId, doc.id)}
+        alt={layout === "preview" ? doc.title : ""}
+        Icon={Icon}
+      />
+    );
   }
   if (doc.thumbnailStatus === "pending" || doc.thumbnailStatus === "processing") {
-    return <Loader2Icon className="size-8 animate-spin text-muted-foreground" />;
+    return <Loader2Icon className="size-5 motion-safe:animate-spin text-primary" />;
   }
-  return <Icon className="size-10" />;
+  return <Unavailable layout={layout} Icon={Icon} />;
 }

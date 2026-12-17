@@ -1,11 +1,5 @@
 import { Button } from "@omnipaper/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@omnipaper/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@omnipaper/ui/components/card";
 import { Input } from "@omnipaper/ui/components/input";
 import { Label } from "@omnipaper/ui/components/label";
 import {
@@ -123,12 +117,7 @@ export function StorageSettingsForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Storage</CardTitle>
-        <CardDescription>
-          {settingsQuery.data?.configured
-            ? "Storage is configured. Leave the masked keys as-is to keep them."
-            : "Pick a provider and enter your bucket credentials."}
-        </CardDescription>
+        <CardTitle>Bucket connection</CardTitle>
         <a
           href="https://docs.omnipaper.app/storage"
           target="_blank"

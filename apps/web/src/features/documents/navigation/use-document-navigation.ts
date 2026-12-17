@@ -15,6 +15,7 @@ export type DocumentNavigation = {
   previousId: string | null;
   nextId: string | null;
   known: boolean;
+  position: string | null;
 };
 
 // Prev/next walk a snapshot of ids, not a live query, so editing a document out of the
@@ -63,5 +64,5 @@ export function useDocumentNavigation({
     queryClient.query(documentDownloadQuery({ orgId, id: nextId })).catch(() => {});
   }, [queryClient, orgId, nextId]);
 
-  return { previousId, nextId, known };
+  return { previousId, nextId, known, position: known ? `${index + 1} / ${ids.length}` : null };
 }

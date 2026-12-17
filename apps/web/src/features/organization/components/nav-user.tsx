@@ -64,7 +64,7 @@ export function NavUser({ user, orgId, onSignOut }: NavUserProps) {
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-72 rounded-lg"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={4}
@@ -91,11 +91,13 @@ export function NavUser({ user, orgId, onSignOut }: NavUserProps) {
                 onClick={() => handleSelectOrg(organization.id)}
                 className="gap-2 p-2"
               >
-                <div className="flex size-6 items-center justify-center rounded-md border">
+                <div className="flex size-6 shrink-0 items-center justify-center rounded-md border">
                   <Building2Icon className="size-3.5 shrink-0" />
                 </div>
-                {organization.name}
-                {organization.id === orgId ? <CheckIcon className="ml-auto size-4" /> : null}
+                <span className="truncate">{organization.name}</span>
+                {organization.id === orgId ? (
+                  <CheckIcon className="ml-auto size-4 shrink-0" />
+                ) : null}
               </DropdownMenuItem>
             ))}
             <DropdownMenuItem onSelect={() => setCreateOpen(true)} className="gap-2 p-2">

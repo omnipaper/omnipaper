@@ -113,11 +113,7 @@ export function CustomPropertiesManager({ orgId }: { orgId: string }) {
       </TableEmptyRow>
     );
   } else if (definitions.length === 0) {
-    body = (
-      <TableEmptyRow colSpan={COLUMN_COUNT}>
-        No properties yet. Create your first one.
-      </TableEmptyRow>
-    );
+    body = <TableEmptyRow colSpan={COLUMN_COUNT}>No properties yet.</TableEmptyRow>;
   } else if (filtered.length === 0) {
     body = <TableEmptyRow colSpan={COLUMN_COUNT}>No properties match “{search}”.</TableEmptyRow>;
   } else {

@@ -1,12 +1,6 @@
 import { RECOMMENDED_MODEL } from "@omnipaper/shared/ai-models";
 import { Button } from "@omnipaper/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@omnipaper/ui/components/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@omnipaper/ui/components/card";
 import { Input } from "@omnipaper/ui/components/input";
 import { Label } from "@omnipaper/ui/components/label";
 import {
@@ -22,8 +16,10 @@ import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { type SubmitEvent, useEffect, useState } from "react";
 import {
   type AiProviderId,
+  aiModelUpdatesQuery,
   aiSettingsQuery,
   providerSettingsQuery,
+  useSaveAiModelUpdates,
   useSaveAiSettings,
   useTestAiConnection,
 } from "@/features/settings/queries/settings";
@@ -40,6 +36,8 @@ export function AiSettingsForm() {
   const providersQuery = useQuery(providerSettingsQuery());
   const save = useSaveAiSettings();
   const test = useTestAiConnection();
+  const modelUpdates = useQuery(aiModelUpdatesQuery());
+  const saveModelUpdates = useSaveAiModelUpdates();
 
   const [provider, setProvider] = useState<AiProviderId>(() => aiQuery.data?.provider ?? "openai");
   const [model, setModel] = useState<string>(() => aiQuery.data?.model ?? RECOMMENDED_MODEL);
@@ -103,10 +101,7 @@ export function AiSettingsForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>AI</CardTitle>
-        <CardDescription>
-          Provider and model for AI workflow actions. Leave a masked key as-is to keep it.
-        </CardDescription>
+        <CardTitle>Provider and model</CardTitle>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="flex flex-col gap-4">
@@ -153,11 +148,23 @@ export function AiSettingsForm() {
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col gap-1">
+                    <Label htmlFor="ai-model-updates">Check for new AI models</Label>
+                    <p className="text-muted-foreground text-xs">
+                      Adds newly released AI models to the list automatically.
+                    </p>
+                  </div>
+                  <Switch
+                    id="ai-model-updates"
+                    checked={modelUpdates.data?.enabled ?? true}
+                    disabled={modelUpdates.isPending || saveModelUpdates.isPending}
+                    onCheckedChange={(next) => saveModelUpdates.mutate(next)}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-col gap-1">
                     <Label htmlFor="ai-follow-recommended">Use recommended model</Label>
                     <p className="text-muted-foreground text-xs">
-                      {recommendedSlug
-                        ? `Currently ${modelName(recommendedSlug)}. Switches automatically when the recommended model changes.`
-                        : "Switches automatically when the recommended model changes."}
+                      {recommendedSlug ? `Currently ${modelName(recommendedSlug)}.` : null}
                     </p>
                   </div>
                   <Switch

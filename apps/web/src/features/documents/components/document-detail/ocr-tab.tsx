@@ -55,7 +55,7 @@ export function OcrTab({ orgId, documentId, ocrStatus, ocrText, ocrSupported }: 
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 disabled={inProgress || rerun.isPending || !ocrSupported}
               >
@@ -128,7 +128,8 @@ function OcrTextEditor({
             ? "OCR is running…"
             : "No extracted text yet. You can type or paste the text here."
         }
-        className="min-h-[50vh] font-mono text-xs"
+        aria-label="Extracted text"
+        className="min-h-[45vh] rounded-lg border-transparent bg-muted/50 p-3 text-sm leading-6 shadow-none hover:border-border"
       />
       {dirty ? (
         <div className="flex items-center gap-2">
