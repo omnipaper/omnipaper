@@ -20,24 +20,35 @@ import {
   TableHeader,
   TableRow,
 } from "@omnipaper/ui/components/table";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleHelpIcon, Loader2Icon, PlusIcon, SearchIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import {
+  AiDescriptionField,
+  DESCRIPTION_SUGGESTION_DELAY_MS,
+} from "@/components/settings/ai-description-field";
+import { DescribeMissingButton } from "@/components/settings/describe-missing-button";
 import { RowActions, TableEmptyRow } from "@/components/settings/settings-table";
 import { AiAssignMaster } from "@/features/ai-assign/components/ai-assign-master";
 import { aiAssignQuery } from "@/features/ai-assign/queries/ai-assign";
 import {
+  describeStoragePath,
   type OrgStoragePath,
   orgStoragePathsQuery,
+  saveStoragePathDescription,
+  storagePathDescriptionQuery,
+  storagePathKeys,
   useDeleteStoragePath,
   useSetStoragePathAiEligible,
   useUpsertStoragePath,
 } from "@/features/storage-paths/queries/storage-paths";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 export function StoragePathsManager({ orgId }: { orgId: string }) {
   const { data, isPending, isError } = useQuery(orgStoragePathsQuery({ orgId }));
   const aiQuery = useQuery(aiAssignQuery({ orgId }));
   const deleteStoragePath = useDeleteStoragePath(orgId);
+  const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -130,6 +141,18 @@ export function StoragePathsManager({ orgId }: { orgId: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <AiAssignMaster orgId={orgId} field="storagePath" variant="button" />
+          <DescribeMissingButton
+            noun="storage paths"
+            items={paths.filter((p) => !p.description).map((p) => ({ id: p.id, label: p.path }))}
+            describe={(item) => describeStoragePath(orgId, { id: item.id, name: item.label })}
+            descriptionKey={(item) =>
+              storagePathDescriptionQuery({ orgId, id: item.id, name: item.label }).queryKey
+            }
+            save={(item, description) => saveStoragePathDescription(orgId, item.id, description)}
+            onSaved={() =>
+              queryClient.invalidateQueries({ queryKey: storagePathKeys.lists(orgId) })
+            }
+          />
           <Button onClick={openCreate}>
             <PlusIcon />
             New storage path
@@ -195,6 +218,11 @@ function StoragePathDialogBody({
   const showPathError = trimmedPath.length > 0 && !pathValid;
 
   const upsert = useUpsertStoragePath(orgId);
+  const debouncedPath = useDebouncedValue(trimmedPath, DESCRIPTION_SUGGESTION_DELAY_MS);
+  const suggestion = useQuery({
+    ...storagePathDescriptionQuery({ orgId, id: editing?.id, name: debouncedPath }),
+    enabled: isValidStoragePath(debouncedPath) && description === "",
+  });
 
   return (
     <>
@@ -239,11 +267,12 @@ function StoragePathDialogBody({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="path-description">Description (optional)</Label>
-          <Input
+          <AiDescriptionField
             id="path-description"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={500}
+            onChange={setDescription}
+            suggestion={suggestion.data}
+            isSuggesting={suggestion.isFetching}
             placeholder="What gets filed here?"
           />
         </div>

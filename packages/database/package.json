@@ -11,6 +11,7 @@
     "./field-changes": "./src/field-changes.ts",
     "./queries/ai-runs": "./src/queries/ai-runs.ts",
     "./queries/ai-suggestions": "./src/queries/ai-suggestions.ts",
+    "./queries/catalog-examples": "./src/queries/catalog-examples.ts",
     "./queries/custom-properties": "./src/queries/custom-properties.ts",
     "./queries/document-filters": "./src/queries/document-filters.ts",
     "./queries/document-types": "./src/queries/document-types.ts",

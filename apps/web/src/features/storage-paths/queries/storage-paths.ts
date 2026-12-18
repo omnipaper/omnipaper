@@ -9,6 +9,7 @@ export const storagePathKeys = {
   root: ["storage-paths"] as const,
   all: (orgId: string) => [...storagePathKeys.root, orgId] as const,
   lists: (orgId: string) => [...storagePathKeys.all(orgId), "list"] as const,
+  descriptions: (orgId: string) => [...storagePathKeys.all(orgId), "description"] as const,
 };
 
 export function orgStoragePathsQuery({ orgId }: { orgId: string }) {
@@ -151,4 +152,48 @@ export function useCreateStoragePath(orgId: string) {
     },
     onError: (error) => toast.error(error.message),
   });
+}
+
+type DescribeStoragePathInput = { id?: string; name: string; description?: string };
+
+export async function describeStoragePath(
+  orgId: string,
+  input: DescribeStoragePathInput,
+): Promise<string> {
+  const res = await api.orgs[":orgId"]["storage-paths"].describe.$post({
+    param: { orgId },
+    json: input,
+  });
+  if (!res.ok) {
+    throw new Error(await readApiError(res, "Failed to write a description"));
+  }
+  return (await res.json()).description;
+}
+
+// An AI-written description for an entry. Cached per name so retyping the same name, or clearing
+// the field again, costs nothing.
+export function storagePathDescriptionQuery({
+  orgId,
+  ...input
+}: DescribeStoragePathInput & { orgId: string }) {
+  return queryOptions({
+    queryKey: [...storagePathKeys.descriptions(orgId), input.id ?? null, input.name] as const,
+    queryFn: () => describeStoragePath(orgId, input),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+}
+
+export async function saveStoragePathDescription(
+  orgId: string,
+  id: string,
+  description: string,
+): Promise<void> {
+  const res = await api.orgs[":orgId"]["storage-paths"][":id"].$patch({
+    param: { orgId, id },
+    json: { description },
+  });
+  if (!res.ok) {
+    throw new Error(await readApiError(res, "Failed to save description"));
+  }
 }

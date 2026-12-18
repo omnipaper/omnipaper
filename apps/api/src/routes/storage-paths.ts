@@ -10,6 +10,7 @@ import {
 import { isValidStoragePath, normalizeStoragePath } from "@omnipaper/shared/storage-paths";
 import { Hono } from "hono";
 import { z } from "zod";
+import { describeFieldSchema, writeFieldDescription } from "../ai/field-description";
 import type { Variables } from "../context";
 import { errors, onValidationError } from "../errors";
 import { requireOrgPermission } from "../middleware";
@@ -72,6 +73,28 @@ export const storagePathsRoutes = new Hono<{ Variables: Variables }>()
 
         throw err;
       }
+    },
+  )
+  .post(
+    "/describe",
+    requireOrgPermission({ storagePaths: ["update"] }),
+    zValidator("json", describeFieldSchema, onValidationError),
+    async (c) => {
+      const organizationId = c.get("organizationId");
+      const { id, name, description } = c.req.valid("json");
+      const storagePaths = await getOrgStoragePaths(db, { organizationId });
+      const text = await writeFieldDescription({
+        organizationId,
+        kind: "storagePath",
+        id,
+        name,
+        description,
+        siblings: storagePaths
+          .filter((p) => p.id !== id)
+          .map((p) => ({ name: p.path, description: p.description })),
+      });
+
+      return c.json({ description: text });
     },
   )
   .get("/:id", async (c) => {

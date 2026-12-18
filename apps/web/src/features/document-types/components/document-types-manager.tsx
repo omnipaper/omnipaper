@@ -19,24 +19,36 @@ import {
   TableHeader,
   TableRow,
 } from "@omnipaper/ui/components/table";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleHelpIcon, Loader2Icon, PlusIcon, SearchIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import {
+  AiDescriptionField,
+  DESCRIPTION_SUGGESTION_DELAY_MS,
+  DESCRIPTION_SUGGESTION_MIN_NAME,
+} from "@/components/settings/ai-description-field";
+import { DescribeMissingButton } from "@/components/settings/describe-missing-button";
 import { RowActions, TableEmptyRow } from "@/components/settings/settings-table";
 import { AiAssignMaster } from "@/features/ai-assign/components/ai-assign-master";
 import { aiAssignQuery } from "@/features/ai-assign/queries/ai-assign";
 import {
+  describeDocumentType,
+  documentTypeDescriptionQuery,
+  documentTypeKeys,
   type OrgDocumentType,
   orgDocumentTypesQuery,
+  saveDocumentTypeDescription,
   useDeleteDocumentType,
   useSetDocumentTypeAiEligible,
   useUpsertDocumentType,
 } from "@/features/document-types/queries/document-types";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 export function DocumentTypesManager({ orgId }: { orgId: string }) {
   const { data, isPending, isError } = useQuery(orgDocumentTypesQuery({ orgId }));
   const aiQuery = useQuery(aiAssignQuery({ orgId }));
   const deleteDocumentType = useDeleteDocumentType(orgId);
+  const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -125,6 +137,18 @@ export function DocumentTypesManager({ orgId }: { orgId: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <AiAssignMaster orgId={orgId} field="documentType" variant="button" />
+          <DescribeMissingButton
+            noun="document types"
+            items={types.filter((t) => !t.description).map((t) => ({ id: t.id, label: t.name }))}
+            describe={(item) => describeDocumentType(orgId, { id: item.id, name: item.label })}
+            descriptionKey={(item) =>
+              documentTypeDescriptionQuery({ orgId, id: item.id, name: item.label }).queryKey
+            }
+            save={(item, description) => saveDocumentTypeDescription(orgId, item.id, description)}
+            onSaved={() =>
+              queryClient.invalidateQueries({ queryKey: documentTypeKeys.lists(orgId) })
+            }
+          />
           <Button onClick={openCreate}>
             <PlusIcon />
             New document type
@@ -186,6 +210,11 @@ function DocumentTypeDialogBody({
   const [description, setDescription] = useState(editing?.description ?? "");
 
   const upsert = useUpsertDocumentType(orgId);
+  const debouncedName = useDebouncedValue(name.trim(), DESCRIPTION_SUGGESTION_DELAY_MS);
+  const suggestion = useQuery({
+    ...documentTypeDescriptionQuery({ orgId, id: editing?.id, name: debouncedName }),
+    enabled: debouncedName.length >= DESCRIPTION_SUGGESTION_MIN_NAME && description === "",
+  });
 
   return (
     <>
@@ -223,11 +252,12 @@ function DocumentTypeDialogBody({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="type-description">Description (optional)</Label>
-          <Input
+          <AiDescriptionField
             id="type-description"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={500}
+            onChange={setDescription}
+            suggestion={suggestion.data}
+            isSuggesting={suggestion.isFetching}
             placeholder="When does this type apply?"
           />
         </div>
