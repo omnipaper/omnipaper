@@ -1,13 +1,7 @@
 import { db } from "@omnipaper/database/client";
-import { recordFieldChanges } from "@omnipaper/database/field-changes";
 import { documentMatchesFilter } from "@omnipaper/database/queries/document-filters";
 import { getDocumentById } from "@omnipaper/database/queries/documents";
-import {
-  addDocumentTag,
-  getOrgTag,
-  getTagsByDocumentIds,
-  removeDocumentTag,
-} from "@omnipaper/database/queries/tags";
+import { getOrgTag } from "@omnipaper/database/queries/tags";
 import {
   finishWorkflowRun,
   getWorkflowById,
@@ -16,6 +10,7 @@ import {
 import { defineTask } from "@omnipaper/queue/worker";
 import { type WorkflowAction, workflowDefinitionSchema } from "@omnipaper/shared/workflows/schema";
 import { runAiAssignMetadata } from "../ai/ai-assign";
+import { addDocumentTags, removeDocumentTags } from "../lib/document-metadata";
 import { taskLogger } from "../logger";
 
 type ActionResult = {
@@ -52,30 +47,19 @@ async function runAction(
           detail: "tag not found",
         };
       }
-      const current = await getTagsByDocumentIds(db, { documentIds: [doc.id] });
-      await addDocumentTag(db, { documentId: doc.id, tagId: tag.id });
-      if (!current.some((t) => t.id === tag.id)) {
-        await recordFieldChanges(db, {
-          documentId: doc.id,
-          source: "workflow",
-          workflowRunId,
-          changes: [{ field: "tags", newValue: { id: tag.id, name: tag.name } }],
-        });
-      }
+      await addDocumentTags({
+        documentId: doc.id,
+        tags: [tag],
+        actor: { type: "workflow", workflowRunId },
+      });
       return { actionId: action.id, type: action.type, status: "ok" };
     }
     case "tag.remove": {
-      const current = await getTagsByDocumentIds(db, { documentIds: [doc.id] });
-      const attached = current.find((t) => t.id === action.config.tagId);
-      await removeDocumentTag(db, { documentId: doc.id, tagId: action.config.tagId });
-      if (attached) {
-        await recordFieldChanges(db, {
-          documentId: doc.id,
-          source: "workflow",
-          workflowRunId,
-          changes: [{ field: "tags", oldValue: { id: attached.id, name: attached.name } }],
-        });
-      }
+      await removeDocumentTags({
+        documentId: doc.id,
+        tagIds: [action.config.tagId],
+        actor: { type: "workflow", workflowRunId },
+      });
       return { actionId: action.id, type: action.type, status: "ok" };
     }
     case "ai.assignMetadata": {
