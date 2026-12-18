@@ -11,9 +11,10 @@ import {
 import { type OrgTag, orgTagsQuery, useCreateTag } from "@/features/tags/queries/tags";
 
 // AI tag suggestions are a set, so unlike single-value fields the user picks tags one at a time
-// instead of accepting the whole batch. Each pick uses the normal add-tag path; the suggestion is
-// retired once its last tag is taken (or dismissed wholesale). Renders the "Suggestions" pill for
-// the label row itself, so nothing shows once every suggested tag is already on the document.
+// instead of accepting the whole batch. Each pick uses the normal add-tag path, and the server
+// retires the suggestion on that edit; only the explicit button dismisses it. Renders the
+// "Suggestions" pill for the label row itself, so nothing shows once every suggested tag is
+// already on the document.
 export function TagSuggestions({
   orgId,
   documentId,
@@ -52,16 +53,8 @@ export function TagSuggestions({
     return null;
   }
 
-  // Taking the last outstanding tag retires the suggestion so it stops lingering as pending.
-  const retireIfLast = () => {
-    if (remaining === 1) {
-      dismiss.mutate(suggestion.id);
-    }
-  };
-
   const addExisting = (tag: OrgTag) => {
     setTags.mutate([...tags, { id: tag.id, name: tag.name, color: tag.color }]);
-    retireIfLast();
   };
 
   const addNew = (name: string) => {
@@ -69,7 +62,6 @@ export function TagSuggestions({
       onSuccess: ({ tag }) =>
         setTags.mutate([...tags, { id: tag.id, name: tag.name, color: tag.color }]),
     });
-    retireIfLast();
   };
 
   return (
