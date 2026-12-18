@@ -19,6 +19,7 @@ export type RecordFieldChangesInput = {
   documentId: string;
   source: FieldSource;
   createdBy?: string | null;
+  aiRunId?: string | null;
   changes: FieldChangeInput[];
 };
 
@@ -89,6 +90,7 @@ export async function recordFieldChanges(tx: DbOrTx, input: RecordFieldChangesIn
         oldValue: change.oldValue ?? null,
         newValue: change.newValue ?? null,
         source: input.source,
+        aiRunId: input.aiRunId ?? null,
         createdBy: input.createdBy ?? null,
       });
     }

@@ -23,6 +23,15 @@ export type ClassifyResult = {
   customFields?: { field: string; value: string | null }[];
 };
 
+export type ClassifyOutcome = "submitted" | "rejected" | "none";
+
+export type ClassifyRun = {
+  result: ClassifyResult;
+  outcome: ClassifyOutcome;
+  usage: { inputTokens: number | null; outputTokens: number | null };
+  steps: number;
+};
+
 export type ClassifyInput = {
   provider: AiProvider;
   model: string;

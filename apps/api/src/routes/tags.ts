@@ -90,6 +90,7 @@ export const tagsRoutes = new Hono<{ Variables: Variables }>()
       }
 
       const improved = await improveFieldDescription({
+        organizationId: c.get("organizationId"),
         kind: "tag",
         name,
         description,

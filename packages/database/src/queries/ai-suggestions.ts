@@ -8,6 +8,7 @@ export type UpsertAiSuggestionInput = {
   field: NewAiSuggestion["field"];
   customPropertyDefinitionId?: string | null;
   suggestedValue: NewAiSuggestion["suggestedValue"];
+  aiRunId?: string | null;
 };
 
 export type GetPendingSuggestionsParams = {
@@ -43,10 +44,12 @@ export async function upsertAiSuggestion(db: Database, input: UpsertAiSuggestion
     customPropertyDefinitionId,
     suggestedValue: input.suggestedValue,
     status: "pending" as const,
+    aiRunId: input.aiRunId ?? null,
   };
   const set = {
     suggestedValue: input.suggestedValue,
     status: "pending" as const,
+    aiRunId: input.aiRunId ?? null,
     createdAt: new Date(),
   };
 

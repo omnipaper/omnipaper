@@ -1,6 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
-import type { ClassifyInput, ClassifyResult } from "../types";
+import type { ClassifyInput, ClassifyOutcome, ClassifyResult } from "../types";
 
 const TITLE_MAX = 200;
 
@@ -139,5 +139,12 @@ export function submitDocumentMetadataTool(input: ClassifyInput) {
     tool: instance,
     isDone: () => captured !== null,
     getResult: () => captured ?? lastAttempt ?? normalizeOutput(input, {}),
+    // "rejected": every submission failed validation, so the result holds only the last attempt.
+    getOutcome: (): ClassifyOutcome => {
+      if (captured) {
+        return "submitted";
+      }
+      return lastAttempt ? "rejected" : "none";
+    },
   };
 }

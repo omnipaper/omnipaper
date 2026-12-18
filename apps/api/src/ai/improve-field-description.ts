@@ -1,6 +1,7 @@
 import { resolveModel } from "@omnipaper/ai/model";
 import type { AiRuntimeConfig } from "@omnipaper/settings/ai-settings";
 import { generateText } from "ai";
+import { withAiRun } from "./ai-run";
 
 // The three metadata fields whose descriptions guide the classifier. The label is what the prompt
 // calls the field so the rewrite stays in the right register.
@@ -15,6 +16,7 @@ export type FieldKind = keyof typeof KIND_LABELS;
 const TIMEOUT_MS = 30_000;
 
 export async function improveFieldDescription(input: {
+  organizationId: string;
   kind: FieldKind;
   name: string;
   description: string;
@@ -29,13 +31,33 @@ export async function improveFieldDescription(input: {
     "Return only the improved description: no quotes, no preamble, no trailing notes.",
   ].join(" ");
 
-  const result = await generateText({
-    model: resolveModel(input.config.provider, input.config.model, input.config.apiKey),
-    instructions,
-    prompt: `Name: ${input.name}\nDraft description: ${input.description}`,
-    abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-    telemetry: { functionId: "improve-field-description" },
-  });
+  const { value } = await withAiRun(
+    {
+      organizationId: input.organizationId,
+      feature: "improve-field-description",
+      config: input.config,
+    },
+    async () => {
+      const generated = await generateText({
+        model: resolveModel(input.config.provider, input.config.model, input.config.apiKey),
+        instructions,
+        prompt: `Name: ${input.name}\nDraft description: ${input.description}`,
+        abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+        telemetry: { functionId: "improve-field-description" },
+      });
+      const text = generated.text.trim();
+      return {
+        value: text,
+        status: text ? ("succeeded" as const) : ("no_result" as const),
+        result: { kind: input.kind, name: input.name, text },
+        usage: {
+          inputTokens: generated.usage.inputTokens ?? null,
+          outputTokens: generated.usage.outputTokens ?? null,
+        },
+        steps: generated.steps.length,
+      };
+    },
+  );
 
-  return result.text.trim();
+  return value;
 }
