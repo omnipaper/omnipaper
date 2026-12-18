@@ -484,9 +484,9 @@ export const workflowRuns = pgTable(
     id: text("id")
       .primaryKey()
       .$defaultFn(() => createId("wfr")),
-    workflowId: text("workflow_id")
-      .notNull()
-      .references(() => workflows.id, { onDelete: "cascade" }),
+    // Runs outlive their workflow so document history stays readable; the name is a snapshot.
+    workflowId: text("workflow_id").references(() => workflows.id, { onDelete: "set null" }),
+    workflowName: text("workflow_name"),
     documentId: text("document_id")
       .notNull()
       .references(() => documents.id, { onDelete: "cascade" }),
@@ -552,6 +552,9 @@ export const documentFieldChanges = pgTable(
     oldValue: jsonb("old_value").$type<FieldChangeValue>(),
     newValue: jsonb("new_value").$type<FieldChangeValue>(),
     source: fieldSourceEnum("source").notNull(),
+    workflowRunId: text("workflow_run_id").references(() => workflowRuns.id, {
+      onDelete: "set null",
+    }),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

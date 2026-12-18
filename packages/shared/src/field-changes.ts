@@ -1,4 +1,5 @@
-export const FIELD_SOURCES = ["human", "ai"] as const;
+// "workflow" is a deterministic workflow action (tag.add, tag.remove); "ai" is a model decision.
+export const FIELD_SOURCES = ["human", "ai", "workflow"] as const;
 
 export type FieldSource = (typeof FIELD_SOURCES)[number];
 

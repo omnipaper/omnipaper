@@ -6,6 +6,16 @@ type SuggestionField = (typeof aiSuggestionFieldEnum.enumValues)[number];
 
 export type EntityRef = { id: string; name: string };
 
+// The workflow whose run made a change. `name` is the snapshot taken when it ran. `changedSince`
+// warns that the workflow was edited after that run, so its current definition may differ.
+export type WorkflowRef = {
+  id?: string;
+  name: string;
+  ranAt: string;
+  changedSince: boolean;
+  deleted: boolean;
+};
+
 export type HistoryEntry =
   | {
       kind: "change";
@@ -16,6 +26,7 @@ export type HistoryEntry =
       new: FieldChangeValue | null;
       source: FieldSource;
       by?: string;
+      workflow?: WorkflowRef;
     }
   | {
       kind: "suggestion";
@@ -45,6 +56,27 @@ export function definitionRef(
     return undefined;
   }
   return { id: definitionId, name: lookups.definitions.get(definitionId)?.name ?? DELETED };
+}
+
+export function workflowRef(row: {
+  workflowRunId: string | null;
+  workflowId: string | null;
+  workflowName: string | null;
+  workflowRanAt: Date | null;
+  workflowUpdatedAt: Date | null;
+}): WorkflowRef | undefined {
+  if (!row.workflowRunId || !row.workflowRanAt) {
+    return undefined;
+  }
+  const deleted = row.workflowId === null;
+  return {
+    ...(row.workflowId ? { id: row.workflowId } : {}),
+    name: row.workflowName ?? DELETED,
+    ranAt: row.workflowRanAt.toISOString(),
+    changedSince:
+      !deleted && row.workflowUpdatedAt !== null && row.workflowUpdatedAt > row.workflowRanAt,
+    deleted,
+  };
 }
 
 // Suggestions store references, not snapshots (pre-journal design), so names are resolved here.

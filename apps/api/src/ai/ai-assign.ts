@@ -50,6 +50,7 @@ function aiMayWrite(currentValue: unknown, source: FieldSource | undefined): boo
 export async function runAiAssignMetadata(
   doc: Doc,
   config: AiAssignParams,
+  options: { workflowRunId?: string } = {},
 ): Promise<{ ok: boolean; detail?: string }> {
   if (!doc.ocrText) {
     return { ok: false, detail: "document has no extracted text" };
@@ -329,7 +330,12 @@ export async function runAiAssignMetadata(
   }
 
   if (changes.length > 0) {
-    await recordFieldChanges(db, { documentId: doc.id, source: "ai", changes });
+    await recordFieldChanges(db, {
+      documentId: doc.id,
+      source: "ai",
+      workflowRunId: options.workflowRunId,
+      changes,
+    });
   }
 
   return { ok: true };
