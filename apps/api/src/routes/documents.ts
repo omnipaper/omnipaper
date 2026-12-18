@@ -1,11 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
 import { db } from "@omnipaper/database/client";
-import { type FieldChangeInput, recordFieldChanges } from "@omnipaper/database/field-changes";
 import {
   getPendingSuggestions,
   getSuggestionById,
   setSuggestionStatus,
-  supersedeSuggestionsForField,
 } from "@omnipaper/database/queries/ai-suggestions";
 import {
   addPropertyOption,
@@ -14,7 +12,6 @@ import {
   getOrgCustomPropertyTypes,
   getOrgPropertyDefinition,
   getOrgPropertyDefinitions,
-  setDocumentPropertyValue,
 } from "@omnipaper/database/queries/custom-properties";
 import { getOrgDocumentType } from "@omnipaper/database/queries/document-types";
 import {
@@ -28,7 +25,6 @@ import {
   getOrgDocument,
   getOrgDocumentStorageKeys,
   markDocumentOcrPending,
-  updateDocument,
   updateDocumentOcrText,
 } from "@omnipaper/database/queries/documents";
 import {
@@ -36,13 +32,7 @@ import {
   getOrgStoragePath,
   getOrgStoragePaths,
 } from "@omnipaper/database/queries/storage-paths";
-import {
-  addDocumentTag,
-  createTag,
-  getOrgTagsByIds,
-  getTagsByDocumentIds,
-  setDocumentTags,
-} from "@omnipaper/database/queries/tags";
+import { createTag, getOrgTagsByIds, getTagsByDocumentIds } from "@omnipaper/database/queries/tags";
 import { supportsMime } from "@omnipaper/ocr/resolve";
 import { enqueue } from "@omnipaper/queue/producer";
 import { getOcrSettings } from "@omnipaper/settings/ocr-settings";
@@ -72,9 +62,16 @@ import {
 import {
   coerceCustomValue,
   customPropertyRegistry,
-  propertyChangeSnapshot,
   type ValueColumns,
 } from "../lib/custom-property-registry";
+import {
+  addDocumentTags,
+  clearDocumentProperty,
+  type DocumentFieldsTarget,
+  replaceDocumentTags,
+  setDocumentProperty,
+  updateDocumentFields,
+} from "../lib/document-metadata";
 import { createDocumentsZipStream } from "../lib/export";
 import { ingestDocument } from "../lib/ingest";
 import { getStorageDriver } from "../lib/storage";
@@ -157,14 +154,6 @@ const exportDocumentsSchema = z.union([
     sort: sortStateSchema.optional(),
   }),
 ]);
-type SuggestionTargetDoc = {
-  id: string;
-  title: string;
-  documentDate: string | null;
-  documentTypeId: string | null;
-  storagePathId: string | null;
-};
-
 async function applySuggestionValue({
   organizationId,
   doc,
@@ -174,52 +163,37 @@ async function applySuggestionValue({
   userId,
 }: {
   organizationId: string;
-  doc: SuggestionTargetDoc;
+  doc: DocumentFieldsTarget;
   field: string;
   value: AiSuggestionValue;
   definitionId: string | null;
   userId: string | null;
 }): Promise<void> {
   const documentId = doc.id;
-  const changes: FieldChangeInput[] = [];
+  // The accept route resolves the suggestion itself, so these writes must not retire it.
+  const write = { actor: { type: "human", userId } as const, keepSuggestions: true };
 
-  if ((field === "documentType" || field === "storagePath") && "id" in value) {
-    if (field === "documentType") {
-      const next = await getOrgDocumentType(db, { organizationId, id: value.id });
-      if (!next) {
-        throw errors.badRequest("invalid_document_type", "Document type no longer exists");
-      }
-      const prev = doc.documentTypeId
-        ? await getOrgDocumentType(db, { organizationId, id: doc.documentTypeId })
-        : null;
-      await updateDocument(db, {
-        organizationId,
-        id: documentId,
-        documentTypeId: value.id,
-      });
-      changes.push({
-        field: "documentType",
-        oldValue: prev ? { id: prev.id, name: prev.name } : null,
-        newValue: { id: next.id, name: next.name },
-      });
-    } else {
-      const next = await getOrgStoragePath(db, { organizationId, id: value.id });
-      if (!next) {
-        throw errors.badRequest("invalid_storage_path", "Storage path no longer exists");
-      }
-      const prev = doc.storagePathId
-        ? await getOrgStoragePath(db, { organizationId, id: doc.storagePathId })
-        : null;
-      await updateDocument(db, {
-        organizationId,
-        id: documentId,
-        storagePathId: value.id,
-      });
-      changes.push({
-        field: "storagePath",
-        oldValue: prev ? { id: prev.id, name: prev.path } : null,
-        newValue: { id: next.id, name: next.path },
-      });
+  if (field === "documentType" && "id" in value) {
+    const result = await updateDocumentFields({
+      ...write,
+      organizationId,
+      doc,
+      values: { documentTypeId: value.id },
+    });
+    if (!result.ok) {
+      throw errors.badRequest("invalid_document_type", "Document type no longer exists");
+    }
+  }
+
+  if (field === "storagePath" && "id" in value) {
+    const result = await updateDocumentFields({
+      ...write,
+      organizationId,
+      doc,
+      values: { storagePathId: value.id },
+    });
+    if (!result.ok) {
+      throw errors.badRequest("invalid_storage_path", "Storage path no longer exists");
     }
   }
 
@@ -234,56 +208,36 @@ async function applySuggestionValue({
     );
     const next =
       existing ?? (await createStoragePath(db, { organizationId, path: wanted, aiEligible: true }));
-    const prev = doc.storagePathId
-      ? await getOrgStoragePath(db, { organizationId, id: doc.storagePathId })
-      : null;
-    await updateDocument(db, { organizationId, id: documentId, storagePathId: next.id });
-    changes.push({
-      field: "storagePath",
-      oldValue: prev ? { id: prev.id, name: prev.path } : null,
-      newValue: { id: next.id, name: next.path },
+    await updateDocumentFields({
+      ...write,
+      organizationId,
+      doc,
+      values: { storagePathId: next.id },
     });
   }
 
-  if ((field === "title" || field === "documentDate") && "value" in value) {
-    await updateDocument(db, {
+  if (field === "title" && "value" in value) {
+    await updateDocumentFields({ ...write, organizationId, doc, values: { title: value.value } });
+  }
+
+  if (field === "documentDate" && "value" in value) {
+    await updateDocumentFields({
+      ...write,
       organizationId,
-      id: documentId,
-      ...(field === "title" ? { title: value.value } : { documentDate: value.value }),
+      doc,
+      values: { documentDate: value.value },
     });
-    changes.push(
-      field === "title"
-        ? {
-            field: "title",
-            oldValue: { value: doc.title },
-            newValue: { value: value.value },
-          }
-        : {
-            field: "documentDate",
-            oldValue: doc.documentDate ? { value: doc.documentDate } : null,
-            newValue: value.value ? { value: value.value } : null,
-          },
-    );
   }
 
   if (field === "tags" && "existingIds" in value) {
-    const currentIds = new Set(
-      (await getTagsByDocumentIds(db, { documentIds: [documentId] })).map((t) => t.id),
-    );
     const owned = value.existingIds.length
       ? await getOrgTagsByIds(db, { organizationId, ids: value.existingIds })
       : [];
-    for (const tag of owned) {
-      await addDocumentTag(db, { documentId, tagId: tag.id });
-      if (!currentIds.has(tag.id)) {
-        changes.push({ field: "tags", newValue: { id: tag.id, name: tag.name } });
-      }
-    }
+    const created = [];
     for (const name of value.newNames) {
-      const tag = await createTag(db, { organizationId, name });
-      await addDocumentTag(db, { documentId, tagId: tag.id });
-      changes.push({ field: "tags", newValue: { id: tag.id, name: tag.name } });
+      created.push(await createTag(db, { organizationId, name }));
     }
+    await addDocumentTags({ documentId, tags: [...owned, ...created], actor: write.actor });
   }
 
   if (field === "customProperty" && definitionId) {
@@ -309,24 +263,16 @@ async function applySuggestionValue({
       columns = coerceCustomValue(found.definition.type, found.options, value.value);
     }
     if (columns) {
-      const prevRow = (await getDocumentPropertyValues(db, { documentId })).find(
-        (row) => row.definitionId === definitionId,
-      );
       // newOptionLabel may have added an option above.
       const refreshed = await getOrgPropertyDefinition(db, { organizationId, id: definitionId });
-      const options = refreshed?.options ?? found.options;
-      await setDocumentPropertyValue(db, { documentId, definitionId, values: columns });
-      changes.push({
-        field: "customProperty",
-        customPropertyDefinitionId: definitionId,
-        oldValue: propertyChangeSnapshot(found.definition.type, options, prevRow),
-        newValue: propertyChangeSnapshot(found.definition.type, options, columns),
+      await setDocumentProperty({
+        ...write,
+        documentId,
+        definition: found.definition,
+        options: refreshed?.options ?? found.options,
+        columns,
       });
     }
-  }
-
-  if (changes.length > 0) {
-    await recordFieldChanges(db, { documentId, source: "human", createdBy: userId, changes });
   }
 }
 
@@ -551,79 +497,22 @@ export const documentsRoutes = new Hono<{
       if (!doc) {
         throw errors.notFound("Document not found");
       }
-      const values = c.req.valid("json");
-      let newType = null;
-      if (values.documentTypeId) {
-        newType = await getOrgDocumentType(db, { organizationId, id: values.documentTypeId });
-        if (!newType) {
-          throw errors.badRequest(
-            "invalid_document_type",
-            "Document type does not belong to this organization",
-          );
-        }
-      }
-      let newPath = null;
-      if (values.storagePathId) {
-        newPath = await getOrgStoragePath(db, { organizationId, id: values.storagePathId });
-        if (!newPath) {
-          throw errors.badRequest(
-            "invalid_storage_path",
-            "Storage path does not belong to this organization",
-          );
-        }
-      }
-      const userId = c.get("user")?.id ?? null;
-      const changes: FieldChangeInput[] = [];
-      if (values.title !== undefined) {
-        changes.push({
-          field: "title",
-          oldValue: { value: doc.title },
-          newValue: { value: values.title.trim() },
-        });
-      }
-      if (values.documentDate !== undefined) {
-        changes.push({
-          field: "documentDate",
-          oldValue: doc.documentDate ? { value: doc.documentDate } : null,
-          newValue: values.documentDate ? { value: values.documentDate } : null,
-        });
-      }
-      if (values.documentTypeId !== undefined) {
-        const prevType = doc.documentTypeId
-          ? await getOrgDocumentType(db, { organizationId, id: doc.documentTypeId })
-          : null;
-        changes.push({
-          field: "documentType",
-          oldValue: prevType ? { id: prevType.id, name: prevType.name } : null,
-          newValue: newType ? { id: newType.id, name: newType.name } : null,
-        });
-      }
-      if (values.storagePathId !== undefined) {
-        const prevPath = doc.storagePathId
-          ? await getOrgStoragePath(db, { organizationId, id: doc.storagePathId })
-          : null;
-        changes.push({
-          field: "storagePath",
-          oldValue: prevPath ? { id: prevPath.id, name: prevPath.path } : null,
-          newValue: newPath ? { id: newPath.id, name: newPath.path } : null,
-        });
-      }
-      await updateDocument(db, { organizationId, id, ...values });
-      await recordFieldChanges(db, { documentId: id, source: "human", createdBy: userId, changes });
-      const supersededField: Record<
-        string,
-        "documentType" | "storagePath" | "title" | "documentDate"
-      > = {
-        documentTypeId: "documentType",
-        storagePathId: "storagePath",
-        title: "title",
-        documentDate: "documentDate",
-      };
-      for (const key of Object.keys(values)) {
-        const field = supersededField[key];
-        if (field) {
-          await supersedeSuggestionsForField(db, { documentId: id, field, resolvedBy: userId });
-        }
+      const result = await updateDocumentFields({
+        organizationId,
+        doc,
+        values: c.req.valid("json"),
+        actor: { type: "human", userId: c.get("user")?.id ?? null },
+      });
+      if (!result.ok) {
+        throw result.code === "invalid_document_type"
+          ? errors.badRequest(
+              "invalid_document_type",
+              "Document type does not belong to this organization",
+            )
+          : errors.badRequest(
+              "invalid_storage_path",
+              "Storage path does not belong to this organization",
+            );
       }
       return c.json({ ok: true });
     },
@@ -784,37 +673,13 @@ export const documentsRoutes = new Hono<{
           "One or more tags do not belong to this organization",
         );
       }
-      const currentTagRows = await getTagsByDocumentIds(db, { documentIds: [documentId] });
-      const currentTagIdSet = new Set(currentTagRows.map((t) => t.id));
-      const newTagIdSet = new Set(tagIds);
-      await setDocumentTags(db, { documentId, tagIds });
-      const tagRows = await getTagsByDocumentIds(db, { documentIds: [documentId] });
-      const tags = tagRows.map(toTagRefDto);
-      const addedTags = owned.filter((t) => !currentTagIdSet.has(t.id));
-      const removedTags = currentTagRows.filter((t) => !newTagIdSet.has(t.id));
-      if (addedTags.length > 0 || removedTags.length > 0) {
-        await recordFieldChanges(db, {
-          documentId,
-          source: "human",
-          createdBy: c.get("user")?.id ?? null,
-          changes: [
-            ...addedTags.map((t): FieldChangeInput => ({
-              field: "tags",
-              newValue: { id: t.id, name: t.name },
-            })),
-            ...removedTags.map((t): FieldChangeInput => ({
-              field: "tags",
-              oldValue: { id: t.id, name: t.name },
-            })),
-          ],
-        });
-      }
-      await supersedeSuggestionsForField(db, {
+      await replaceDocumentTags({
         documentId,
-        field: "tags",
-        resolvedBy: c.get("user")?.id ?? null,
+        tags: owned,
+        actor: { type: "human", userId: c.get("user")?.id ?? null },
       });
-      return c.json({ tags });
+      const tagRows = await getTagsByDocumentIds(db, { documentIds: [documentId] });
+      return c.json({ tags: tagRows.map(toTagRefDto) });
     },
   )
   .put(
@@ -844,29 +709,12 @@ export const documentsRoutes = new Hono<{
       if (definition.hasOptions && !found.options.some((o) => o.id === parsed.data)) {
         throw errors.badRequest("invalid_option", "Option does not belong to this property");
       }
-      const columns = definition.toDb(parsed.data);
-      const prevRow = (await getDocumentPropertyValues(db, { documentId })).find(
-        (row) => row.definitionId === definitionId,
-      );
-      await setDocumentPropertyValue(db, { documentId, definitionId, values: columns });
-      await recordFieldChanges(db, {
+      await setDocumentProperty({
         documentId,
-        source: "human",
-        createdBy: c.get("user")?.id ?? null,
-        changes: [
-          {
-            field: "customProperty",
-            customPropertyDefinitionId: definitionId,
-            oldValue: propertyChangeSnapshot(found.definition.type, found.options, prevRow),
-            newValue: propertyChangeSnapshot(found.definition.type, found.options, columns),
-          },
-        ],
-      });
-      await supersedeSuggestionsForField(db, {
-        documentId,
-        field: "customProperty",
-        customPropertyDefinitionId: definitionId,
-        resolvedBy: c.get("user")?.id ?? null,
+        definition: found.definition,
+        options: found.options,
+        columns: definition.toDb(parsed.data),
+        actor: { type: "human", userId: c.get("user")?.id ?? null },
       });
       return c.json({ ok: true });
     },
@@ -883,24 +731,16 @@ export const documentsRoutes = new Hono<{
         throw errors.notFound("Document not found");
       }
       const found = await getOrgPropertyDefinition(db, { organizationId, id: definitionId });
-      const prevRow = (await getDocumentPropertyValues(db, { documentId })).find(
-        (row) => row.definitionId === definitionId,
-      );
-      await clearDocumentPropertyValue(db, { documentId, definitionId });
-      if (found && prevRow) {
-        await recordFieldChanges(db, {
+      if (found) {
+        await clearDocumentProperty({
           documentId,
-          source: "human",
-          createdBy: c.get("user")?.id ?? null,
-          changes: [
-            {
-              field: "customProperty",
-              customPropertyDefinitionId: definitionId,
-              oldValue: propertyChangeSnapshot(found.definition.type, found.options, prevRow),
-              newValue: null,
-            },
-          ],
+          definition: found.definition,
+          options: found.options,
+          actor: { type: "human", userId: c.get("user")?.id ?? null },
         });
+      } else {
+        // The definition is gone, so there is nothing to describe in the journal.
+        await clearDocumentPropertyValue(db, { documentId, definitionId });
       }
       return c.json({ ok: true });
     },

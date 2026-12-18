@@ -1,11 +1,6 @@
 import { classifyDocument } from "@omnipaper/ai/classify";
 import { db } from "@omnipaper/database/client";
-import {
-  type FieldChangeInput,
-  getDocumentFieldChanges,
-  getLatestFieldSources,
-  recordFieldChanges,
-} from "@omnipaper/database/field-changes";
+import { getDocumentFieldChanges, getLatestFieldSources } from "@omnipaper/database/field-changes";
 import {
   getDismissedSuggestions,
   type UpsertAiSuggestionInput,
@@ -15,17 +10,10 @@ import {
   addPropertyOption,
   getDocumentPropertyValues,
   getOrgPropertyDefinitions,
-  setDocumentPropertyValue,
 } from "@omnipaper/database/queries/custom-properties";
 import { getOrgDocumentTypes } from "@omnipaper/database/queries/document-types";
-import { updateDocument } from "@omnipaper/database/queries/documents";
 import { createStoragePath, getOrgStoragePaths } from "@omnipaper/database/queries/storage-paths";
-import {
-  addDocumentTag,
-  createTag,
-  getOrgTags,
-  getTagsByDocumentIds,
-} from "@omnipaper/database/queries/tags";
+import { createTag, getOrgTags, getTagsByDocumentIds } from "@omnipaper/database/queries/tags";
 import { getAiRuntimeConfig } from "@omnipaper/settings/ai-settings";
 import { withoutDismissed } from "@omnipaper/shared/ai-suggestion-values";
 import { isValidStoragePath, normalizeStoragePath } from "@omnipaper/shared/storage-paths";
@@ -35,6 +23,12 @@ import {
   customPropertyRegistry,
   propertyChangeSnapshot,
 } from "../lib/custom-property-registry";
+import {
+  addDocumentTags,
+  type MetadataActor,
+  setDocumentProperty,
+  updateDocumentFields,
+} from "../lib/document-metadata";
 import { withAiRun } from "./ai-run";
 import { aiMayWrite, tagIdsRemovedByHuman } from "./ai-write-policy";
 
@@ -139,7 +133,11 @@ export async function runAiAssignMetadata(
       row.customPropertyDefinitionId ? [[row.customPropertyDefinitionId, row.source] as const] : [],
     ),
   );
-  const changes: FieldChangeInput[] = [];
+  const actor: MetadataActor = {
+    type: "ai",
+    aiRunId: runId,
+    workflowRunId: options.workflowRunId,
+  };
 
   const dismissed = await getDismissedSuggestions(db, { documentId: doc.id });
   // Never re-proposes what the user already rejected for this field on this document.
@@ -167,16 +165,11 @@ export async function runAiAssignMetadata(
           aiMayWrite(Boolean(doc.documentTypeId), sourceByField.get("documentType")) &&
           doc.documentTypeId !== match.id
         ) {
-          const prev = types.find((t) => t.id === doc.documentTypeId);
-          await updateDocument(db, {
+          await updateDocumentFields({
             organizationId: doc.organizationId,
-            id: doc.id,
-            documentTypeId: match.id,
-          });
-          changes.push({
-            field: "documentType",
-            oldValue: prev ? { id: prev.id, name: prev.name } : null,
-            newValue: { id: match.id, name: match.name },
+            doc,
+            values: { documentTypeId: match.id },
+            actor,
           });
         }
       } else if (doc.documentTypeId !== match.id) {
@@ -201,16 +194,11 @@ export async function runAiAssignMetadata(
               aiEligible: true,
             }));
           if (doc.storagePathId !== next.id) {
-            const prev = paths.find((p) => p.id === doc.storagePathId);
-            await updateDocument(db, {
+            await updateDocumentFields({
               organizationId: doc.organizationId,
-              id: doc.id,
-              storagePathId: next.id,
-            });
-            changes.push({
-              field: "storagePath",
-              oldValue: prev ? { id: prev.id, name: prev.path } : null,
-              newValue: { id: next.id, name: next.path },
+              doc,
+              values: { storagePathId: next.id },
+              actor,
             });
           }
         }
@@ -246,21 +234,14 @@ export async function runAiAssignMetadata(
       (await getTagsByDocumentIds(db, { documentIds: [doc.id] })).map((t) => t.id),
     );
     if (config.tags.mode === "apply") {
-      const tagById = new Map(tags.map((t) => [t.id, t] as const));
-      for (const id of existingIds) {
-        await addDocumentTag(db, { documentId: doc.id, tagId: id });
-        if (!currentTagIds.has(id)) {
-          const tag = tagById.get(id);
-          changes.push({ field: "tags", newValue: { id, name: tag?.name ?? "" } });
-        }
-      }
+      const wanted = new Set(existingIds);
+      const toAdd: { id: string; name: string }[] = tags.filter((t) => wanted.has(t.id));
       if (config.tags.allowNew) {
         for (const name of newNames) {
-          const tag = await createTag(db, { organizationId: doc.organizationId, name });
-          await addDocumentTag(db, { documentId: doc.id, tagId: tag.id });
-          changes.push({ field: "tags", newValue: { id: tag.id, name: tag.name } });
+          toAdd.push(await createTag(db, { organizationId: doc.organizationId, name }));
         }
       }
+      await addDocumentTags({ documentId: doc.id, tags: toAdd, actor });
     } else {
       const missingIds = existingIds.filter((id) => !currentTagIds.has(id));
       const suggestedNewNames = config.tags.allowNew ? newNames : [];
@@ -276,15 +257,11 @@ export async function runAiAssignMetadata(
   if (config.title && result.title) {
     if (config.title.mode === "apply") {
       if (sourceByField.get("title") !== "human" && doc.title !== result.title) {
-        await updateDocument(db, {
+        await updateDocumentFields({
           organizationId: doc.organizationId,
-          id: doc.id,
-          title: result.title,
-        });
-        changes.push({
-          field: "title",
-          oldValue: { value: doc.title },
-          newValue: { value: result.title },
+          doc,
+          values: { title: result.title },
+          actor,
         });
       }
     } else if (doc.title !== result.title) {
@@ -298,15 +275,11 @@ export async function runAiAssignMetadata(
         aiMayWrite(Boolean(doc.documentDate), sourceByField.get("documentDate")) &&
         doc.documentDate !== result.documentDate
       ) {
-        await updateDocument(db, {
+        await updateDocumentFields({
           organizationId: doc.organizationId,
-          id: doc.id,
-          documentDate: result.documentDate,
-        });
-        changes.push({
-          field: "documentDate",
-          oldValue: doc.documentDate ? { value: doc.documentDate } : null,
-          newValue: { value: result.documentDate },
+          doc,
+          values: { documentDate: result.documentDate },
+          actor,
         });
       }
     } else if (doc.documentDate !== result.documentDate) {
@@ -341,17 +314,12 @@ export async function runAiAssignMetadata(
           columns = customPropertyRegistry.select.toDb(createdOption.id);
         }
         if (columns) {
-          const options = createdOption ? [...def.options, createdOption] : def.options;
-          await setDocumentPropertyValue(db, {
+          await setDocumentProperty({
             documentId: doc.id,
-            definitionId: def.definition.id,
-            values: columns,
-          });
-          changes.push({
-            field: "customProperty",
-            customPropertyDefinitionId: def.definition.id,
-            oldValue: propertyChangeSnapshot(def.definition.type, options, prevRow),
-            newValue: propertyChangeSnapshot(def.definition.type, options, columns),
+            definition: def.definition,
+            options: createdOption ? [...def.options, createdOption] : def.options,
+            columns,
+            actor,
           });
         }
       } else if (def.definition.type === "select") {
@@ -391,16 +359,6 @@ export async function runAiAssignMetadata(
         }
       }
     }
-  }
-
-  if (changes.length > 0) {
-    await recordFieldChanges(db, {
-      documentId: doc.id,
-      source: "ai",
-      aiRunId: runId,
-      workflowRunId: options.workflowRunId,
-      changes,
-    });
   }
 
   return { ok: true };
