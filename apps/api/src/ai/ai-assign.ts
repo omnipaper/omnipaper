@@ -2,6 +2,7 @@ import { classifyDocument } from "@omnipaper/ai/classify";
 import { db } from "@omnipaper/database/client";
 import {
   type FieldChangeInput,
+  getDocumentFieldChanges,
   getLatestFieldSources,
   recordFieldChanges,
 } from "@omnipaper/database/field-changes";
@@ -22,7 +23,6 @@ import {
   getTagsByDocumentIds,
 } from "@omnipaper/database/queries/tags";
 import { getAiRuntimeConfig } from "@omnipaper/settings/ai-settings";
-import type { FieldSource } from "@omnipaper/shared/field-changes";
 import { isValidStoragePath, normalizeStoragePath } from "@omnipaper/shared/storage-paths";
 import type { AiAssignParams } from "@omnipaper/shared/workflows/ai-assign";
 import {
@@ -30,6 +30,7 @@ import {
   customPropertyRegistry,
   propertyChangeSnapshot,
 } from "../lib/custom-property-registry";
+import { aiMayWrite, tagIdsRemovedByHuman } from "./ai-write-policy";
 
 type Doc = {
   id: string;
@@ -41,11 +42,8 @@ type Doc = {
   documentDate: string | null;
 };
 
-// AI may overwrite only empty or AI-set fields; no journal row counts as human-set.
-// Title is never empty (ingest sets it), so AI may replace it unless a human edited it.
-function aiMayWrite(currentValue: unknown, source: FieldSource | undefined): boolean {
-  return !currentValue || source === "ai";
-}
+// Enough to cover the whole tag journal of one document.
+const TAG_HISTORY_LIMIT = 1000;
 
 export async function runAiAssignMetadata(
   doc: Doc,
@@ -98,10 +96,16 @@ export async function runAiAssignMetadata(
     },
   });
 
+  const latestSources = await getLatestFieldSources(db, { documentId: doc.id });
   const sourceByField = new Map(
-    (await getLatestFieldSources(db, { documentId: doc.id }))
+    latestSources
       .filter((row) => row.customPropertyDefinitionId === null)
       .map((row) => [row.field, row.source] as const),
+  );
+  const sourceByDefinition = new Map(
+    latestSources.flatMap((row) =>
+      row.customPropertyDefinitionId ? [[row.customPropertyDefinitionId, row.source] as const] : [],
+    ),
   );
   const changes: FieldChangeInput[] = [];
 
@@ -110,7 +114,7 @@ export async function runAiAssignMetadata(
     if (match) {
       if (config.documentType.mode === "apply") {
         if (
-          aiMayWrite(doc.documentTypeId, sourceByField.get("documentType")) &&
+          aiMayWrite(Boolean(doc.documentTypeId), sourceByField.get("documentType")) &&
           doc.documentTypeId !== match.id
         ) {
           const prev = types.find((t) => t.id === doc.documentTypeId);
@@ -142,7 +146,7 @@ export async function runAiAssignMetadata(
     const canCreate = !match && config.storagePath.allowNew && isValidStoragePath(wanted);
     if (match || canCreate) {
       if (config.storagePath.mode === "apply") {
-        if (aiMayWrite(doc.storagePathId, sourceByField.get("storagePath"))) {
+        if (aiMayWrite(Boolean(doc.storagePathId), sourceByField.get("storagePath"))) {
           const next =
             match ??
             (await createStoragePath(db, {
@@ -176,14 +180,20 @@ export async function runAiAssignMetadata(
 
   if (config.tags && result.tags && result.tags.length > 0) {
     const byName = new Map(tags.map((t) => [t.name.toLowerCase(), t.id] as const));
+    const tagHistory = await getDocumentFieldChanges(db, {
+      documentId: doc.id,
+      field: "tags",
+      limit: TAG_HISTORY_LIMIT,
+    });
+    const removedByHuman = tagIdsRemovedByHuman(tagHistory.toReversed());
     const existingIds: string[] = [];
     const newNames: string[] = [];
     for (const name of result.tags) {
       const id = byName.get(name.toLowerCase());
-      if (id) {
-        existingIds.push(id);
-      } else {
+      if (!id) {
         newNames.push(name);
+      } else if (!removedByHuman.has(id)) {
+        existingIds.push(id);
       }
     }
 
@@ -207,11 +217,14 @@ export async function runAiAssignMetadata(
         }
       }
     } else {
-      await upsertAiSuggestion(db, {
-        documentId: doc.id,
-        field: "tags",
-        suggestedValue: { existingIds, newNames: config.tags.allowNew ? newNames : [] },
-      });
+      const suggestedNewNames = config.tags.allowNew ? newNames : [];
+      if (existingIds.length > 0 || suggestedNewNames.length > 0) {
+        await upsertAiSuggestion(db, {
+          documentId: doc.id,
+          field: "tags",
+          suggestedValue: { existingIds, newNames: suggestedNewNames },
+        });
+      }
     }
   }
 
@@ -241,7 +254,7 @@ export async function runAiAssignMetadata(
   if (config.documentDate && result.documentDate) {
     if (config.documentDate.mode === "apply") {
       if (
-        aiMayWrite(doc.documentDate, sourceByField.get("documentDate")) &&
+        aiMayWrite(Boolean(doc.documentDate), sourceByField.get("documentDate")) &&
         doc.documentDate !== result.documentDate
       ) {
         await updateDocument(db, {
@@ -276,6 +289,11 @@ export async function runAiAssignMetadata(
       }
       const allowNew = def.definition.type === "select" && (cfg.allowNew ?? false);
       if (cfg.mode === "apply") {
+        const prevRow = propertyRows.find((row) => row.definitionId === def.definition.id);
+        const hasValue = propertyChangeSnapshot(def.definition.type, def.options, prevRow) !== null;
+        if (!aiMayWrite(hasValue, sourceByDefinition.get(def.definition.id))) {
+          continue;
+        }
         let createdOption: { id: string; label: string } | null = null;
         let columns = coerceCustomValue(def.definition.type, def.options, value);
         if (!columns && allowNew) {
@@ -287,7 +305,6 @@ export async function runAiAssignMetadata(
         }
         if (columns) {
           const options = createdOption ? [...def.options, createdOption] : def.options;
-          const prevRow = propertyRows.find((row) => row.definitionId === def.definition.id);
           await setDocumentPropertyValue(db, {
             documentId: doc.id,
             definitionId: def.definition.id,
