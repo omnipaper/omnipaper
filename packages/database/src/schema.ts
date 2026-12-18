@@ -94,6 +94,15 @@ export const aiSuggestionStatusEnum = pgEnum("ai_suggestion_status", [
 
 export const fieldSourceEnum = pgEnum("field_source", FIELD_SOURCES);
 
+// "partial": the model never produced a valid submission and only the valid parts were used.
+// "no_result": the model submitted nothing.
+export const aiRunStatusEnum = pgEnum("ai_run_status", [
+  "succeeded",
+  "partial",
+  "no_result",
+  "failed",
+]);
+
 export const emailIngestSecurityEnum = pgEnum("email_ingest_security", ["ssl", "starttls", "none"]);
 
 export const emailIngestPostActionEnum = pgEnum("email_ingest_post_action", [
@@ -505,6 +514,38 @@ export const workflowRuns = pgTable(
   ],
 );
 
+// One row per model call. Kept after the document is deleted so usage totals stay correct.
+export const aiRuns = pgTable(
+  "ai_runs",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => createId("air")),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    feature: text("feature").notNull(),
+    documentId: text("document_id").references(() => documents.id, { onDelete: "set null" }),
+    workflowRunId: text("workflow_run_id").references(() => workflowRuns.id, {
+      onDelete: "set null",
+    }),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    status: aiRunStatusEnum("status").notNull(),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    steps: integer("steps"),
+    durationMs: integer("duration_ms").notNull(),
+    result: jsonb("result").$type<unknown>(),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("ai_runs_org_created_at_idx").on(t.organizationId, t.createdAt),
+    index("ai_runs_document_idx").on(t.documentId),
+  ],
+);
+
 export const aiSuggestions = pgTable(
   "ai_suggestions",
   {
@@ -521,6 +562,7 @@ export const aiSuggestions = pgTable(
     ),
     suggestedValue: jsonb("suggested_value").$type<AiSuggestionValue>().notNull(),
     status: aiSuggestionStatusEnum("status").notNull().default("pending"),
+    aiRunId: text("ai_run_id").references(() => aiRuns.id, { onDelete: "set null" }),
     resolvedBy: text("resolved_by").references(() => user.id, { onDelete: "set null" }),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -554,6 +596,7 @@ export const documentFieldChanges = pgTable(
     oldValue: jsonb("old_value").$type<FieldChangeValue>(),
     newValue: jsonb("new_value").$type<FieldChangeValue>(),
     source: fieldSourceEnum("source").notNull(),
+    aiRunId: text("ai_run_id").references(() => aiRuns.id, { onDelete: "set null" }),
     workflowRunId: text("workflow_run_id").references(() => workflowRuns.id, {
       onDelete: "set null",
     }),
@@ -606,6 +649,9 @@ export type NewWorkflow = typeof workflows.$inferInsert;
 
 export type WorkflowRun = typeof workflowRuns.$inferSelect;
 export type NewWorkflowRun = typeof workflowRuns.$inferInsert;
+
+export type AiRun = typeof aiRuns.$inferSelect;
+export type NewAiRun = typeof aiRuns.$inferInsert;
 
 export type AiSuggestion = typeof aiSuggestions.$inferSelect;
 export type NewAiSuggestion = typeof aiSuggestions.$inferInsert;

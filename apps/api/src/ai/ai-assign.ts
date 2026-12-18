@@ -35,7 +35,10 @@ import {
   customPropertyRegistry,
   propertyChangeSnapshot,
 } from "../lib/custom-property-registry";
+import { withAiRun } from "./ai-run";
 import { aiMayWrite, tagIdsRemovedByHuman } from "./ai-write-policy";
+
+const RUN_STATUS = { submitted: "succeeded", rejected: "partial", none: "no_result" } as const;
 
 type Doc = {
   id: string;
@@ -82,7 +85,7 @@ export async function runAiAssignMetadata(
   const eligibleTags = tags.filter((t) => t.aiEligible);
   const reservedTagNames = tags.filter((t) => !t.aiEligible).map((t) => t.name);
 
-  const result = await classifyDocument({
+  const classifyInput = {
     ...runtime.config,
     fields: config,
     ocrText: doc.ocrText,
@@ -100,7 +103,30 @@ export async function runAiAssignMetadata(
           d.definition.type === "select" && (customEntries.get(d.definition.id)?.allowNew ?? false),
       })),
     },
-  });
+  };
+  const { runId, value: classified } = await withAiRun(
+    {
+      organizationId: doc.organizationId,
+      feature: "classify-document",
+      documentId: doc.id,
+      workflowRunId: options.workflowRunId,
+      config: runtime.config,
+    },
+    async () => {
+      const run = await classifyDocument(classifyInput);
+      return {
+        value: run,
+        status: RUN_STATUS[run.outcome],
+        result: run.result,
+        usage: run.usage,
+        steps: run.steps,
+      };
+    },
+  );
+  if (classified.outcome === "none") {
+    return { ok: false, detail: "the model returned no metadata" };
+  }
+  const result = classified.result;
 
   const latestSources = await getLatestFieldSources(db, { documentId: doc.id });
   const sourceByField = new Map(
@@ -124,7 +150,12 @@ export async function runAiAssignMetadata(
       .map((row) => row.suggestedValue);
     const suggestedValue = withoutDismissed(input.suggestedValue, rejected);
     if (suggestedValue) {
-      await upsertAiSuggestion(db, { ...input, documentId: doc.id, suggestedValue });
+      await upsertAiSuggestion(db, {
+        ...input,
+        documentId: doc.id,
+        suggestedValue,
+        aiRunId: runId,
+      });
     }
   };
 
@@ -366,6 +397,7 @@ export async function runAiAssignMetadata(
     await recordFieldChanges(db, {
       documentId: doc.id,
       source: "ai",
+      aiRunId: runId,
       workflowRunId: options.workflowRunId,
       changes,
     });

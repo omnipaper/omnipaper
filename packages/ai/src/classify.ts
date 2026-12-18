@@ -3,7 +3,7 @@ import { logger } from "./logger";
 import { resolveModel } from "./model";
 import { readDocumentOcrTool } from "./tools/read-document-ocr";
 import { submitDocumentMetadataTool } from "./tools/submit-document-metadata";
-import type { ClassifyInput, ClassifyResult } from "./types";
+import type { ClassifyInput, ClassifyRun } from "./types";
 
 const OCR_HEAD_CHARS = 12000;
 const MAX_STEPS = 3;
@@ -92,11 +92,11 @@ function buildPrompt(input: ClassifyInput) {
   return { system, prompt };
 }
 
-export async function classifyDocument(input: ClassifyInput): Promise<ClassifyResult> {
+export async function classifyDocument(input: ClassifyInput): Promise<ClassifyRun> {
   const { system: instructions, prompt } = buildPrompt(input);
   const submit = submitDocumentMetadataTool(input);
 
-  await generateText({
+  const generated = await generateText({
     model: resolveModel(input.provider, input.model, input.apiKey),
     tools: {
       read_document_ocr: readDocumentOcrTool(input.ocrText),
@@ -115,5 +115,13 @@ export async function classifyDocument(input: ClassifyInput): Promise<ClassifyRe
     logger.warn("classify-document produced no valid submission");
   }
 
-  return submit.getResult();
+  return {
+    result: submit.getResult(),
+    outcome: submit.getOutcome(),
+    usage: {
+      inputTokens: generated.usage.inputTokens ?? null,
+      outputTokens: generated.usage.outputTokens ?? null,
+    },
+    steps: generated.steps.length,
+  };
 }
