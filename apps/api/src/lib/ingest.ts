@@ -127,13 +127,15 @@ export async function ingestDocument(input: IngestDocumentInput): Promise<Ingest
 }
 
 // Postgres unique-violation SQLSTATE — distinguishes a dedup race from any other insert failure.
+// drizzle wraps the pg error, so the code can sit on `.cause` rather than `.code`.
 function isUniqueViolation(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code?: unknown }).code === "23505"
-  );
+  if (typeof err !== "object" || err === null) {
+    return false;
+  }
+
+  const e = err as { code?: string; cause?: { code?: string } };
+
+  return e.code === "23505" || e.cause?.code === "23505";
 }
 
 // Title drops the extension (mimeType already carries it); the stored filename keeps it.
