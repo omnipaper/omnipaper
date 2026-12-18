@@ -9,6 +9,7 @@ export type AiRunTarget = {
   organizationId: string;
   feature: string;
   documentId?: string;
+  workflowRunId?: string;
   config: AiRuntimeConfig;
 };
 
@@ -29,6 +30,7 @@ export async function withAiRun<T>(
     organizationId: target.organizationId,
     feature: target.feature,
     documentId: target.documentId ?? null,
+    workflowRunId: target.workflowRunId ?? null,
     provider: target.config.provider,
     model: target.config.model,
   };

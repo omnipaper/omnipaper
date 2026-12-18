@@ -45,6 +45,7 @@ export type DeleteWorkflowParams = {
 
 export type InsertWorkflowRunInput = {
   workflowId: string;
+  workflowName: string;
   documentId: string;
   triggerEventId: string;
 };
@@ -176,6 +177,7 @@ export async function insertWorkflowRun(db: Database, input: InsertWorkflowRunIn
     .insert(workflowRuns)
     .values({
       workflowId: input.workflowId,
+      workflowName: input.workflowName,
       documentId: input.documentId,
       triggerEventId: input.triggerEventId,
       status: "running",
