@@ -19,21 +19,31 @@ import {
   TableHeader,
   TableRow,
 } from "@omnipaper/ui/components/table";
-import { Textarea } from "@omnipaper/ui/components/textarea";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleHelpIcon, Loader2Icon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import {
+  AiDescriptionField,
+  DESCRIPTION_SUGGESTION_DELAY_MS,
+  DESCRIPTION_SUGGESTION_MIN_NAME,
+} from "@/components/settings/ai-description-field";
+import { DescribeMissingButton } from "@/components/settings/describe-missing-button";
 import { RowActions, TableEmptyRow } from "@/components/settings/settings-table";
 import { AiAssignMaster } from "@/features/ai-assign/components/ai-assign-master";
 import { aiAssignQuery } from "@/features/ai-assign/queries/ai-assign";
 import {
+  describeTag,
   type OrgTag,
   orgTagsQuery,
+  saveTagDescription,
+  tagDescriptionQuery,
+  tagKeys,
   useDeleteTag,
   useImproveTagDescription,
   useSetTagAiEligible,
   useUpsertTag,
 } from "@/features/tags/queries/tags";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 const TAG_COLORS = [
   "#ef4444",
@@ -55,6 +65,7 @@ export function TagsManager({ orgId }: { orgId: string }) {
   const { data, isPending, isError } = useQuery(orgTagsQuery({ orgId }));
   const aiQuery = useQuery(aiAssignQuery({ orgId }));
   const deleteTag = useDeleteTag(orgId);
+  const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -151,6 +162,16 @@ export function TagsManager({ orgId }: { orgId: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <AiAssignMaster orgId={orgId} field="tags" variant="button" />
+          <DescribeMissingButton
+            noun="tags"
+            items={tags.filter((tag) => !tag.description).map((t) => ({ id: t.id, label: t.name }))}
+            describe={(item) => describeTag(orgId, { id: item.id, name: item.label })}
+            descriptionKey={(item) =>
+              tagDescriptionQuery({ orgId, id: item.id, name: item.label }).queryKey
+            }
+            save={(item, description) => saveTagDescription(orgId, item.id, description)}
+            onSaved={() => queryClient.invalidateQueries({ queryKey: tagKeys.lists(orgId) })}
+          />
           <Button onClick={openCreate}>
             <PlusIcon />
             New tag
@@ -211,6 +232,11 @@ function TagDialogBody({
 
   const upsert = useUpsertTag(orgId);
   const improve = useImproveTagDescription(orgId);
+  const debouncedName = useDebouncedValue(name.trim(), DESCRIPTION_SUGGESTION_DELAY_MS);
+  const suggestion = useQuery({
+    ...tagDescriptionQuery({ orgId, id: editing?.id, name: debouncedName }),
+    enabled: debouncedName.length >= DESCRIPTION_SUGGESTION_MIN_NAME && description === "",
+  });
 
   return (
     <>
@@ -282,13 +308,12 @@ function TagDialogBody({
               Improve with AI
             </Button>
           </div>
-          <Textarea
+          <AiDescriptionField
             id="tag-description"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={500}
-            rows={3}
-            className="resize-none"
+            onChange={setDescription}
+            suggestion={suggestion.data}
+            isSuggesting={suggestion.isFetching}
           />
         </div>
         <DialogFooter>

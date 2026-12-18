@@ -9,6 +9,7 @@ export const customPropertyKeys = {
   root: ["custom-properties"] as const,
   all: (orgId: string) => [...customPropertyKeys.root, orgId] as const,
   lists: (orgId: string) => [...customPropertyKeys.all(orgId), "list"] as const,
+  descriptions: (orgId: string) => [...customPropertyKeys.all(orgId), "description"] as const,
 };
 
 export function orgPropertyDefinitionsQuery({ orgId }: { orgId: string }) {
@@ -148,4 +149,58 @@ export function useDeletePropertyOption(orgId: string, definitionId: string) {
     },
     onError: (error) => toast.error(error.message),
   });
+}
+
+type DescribePropertyInput = {
+  id?: string;
+  name: string;
+  description?: string;
+  type: PropertyDefinition["type"];
+};
+
+export async function describeProperty(
+  orgId: string,
+  input: DescribePropertyInput,
+): Promise<string> {
+  const res = await api.orgs[":orgId"]["custom-properties"].describe.$post({
+    param: { orgId },
+    json: input,
+  });
+  if (!res.ok) {
+    throw new Error(await readApiError(res, "Failed to write a description"));
+  }
+  return (await res.json()).description;
+}
+
+// An AI-written description for an entry. Cached per name so retyping the same name, or clearing
+// the field again, costs nothing.
+export function propertyDescriptionQuery({
+  orgId,
+  ...input
+}: DescribePropertyInput & { orgId: string }) {
+  return queryOptions({
+    queryKey: [
+      ...customPropertyKeys.descriptions(orgId),
+      input.id ?? null,
+      input.name,
+      input.type,
+    ] as const,
+    queryFn: () => describeProperty(orgId, input),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+}
+
+export async function savePropertyDescription(
+  orgId: string,
+  id: string,
+  description: string,
+): Promise<void> {
+  const res = await api.orgs[":orgId"]["custom-properties"][":id"].$patch({
+    param: { orgId, id },
+    json: { description },
+  });
+  if (!res.ok) {
+    throw new Error(await readApiError(res, "Failed to save description"));
+  }
 }

@@ -9,6 +9,7 @@ export const tagKeys = {
   root: ["tags"] as const,
   all: (orgId: string) => [...tagKeys.root, orgId] as const,
   lists: (orgId: string) => [...tagKeys.all(orgId), "list"] as const,
+  descriptions: (orgId: string) => [...tagKeys.all(orgId), "description"] as const,
 };
 
 export function orgTagsQuery({ orgId }: { orgId: string }) {
@@ -75,7 +76,7 @@ export function useUpsertTag(orgId: string) {
 export function useImproveTagDescription(orgId: string) {
   return useMutation({
     mutationFn: async (input: { name: string; description: string }) => {
-      const res = await api.orgs[":orgId"].tags["improve-description"].$post({
+      const res = await api.orgs[":orgId"].tags.describe.$post({
         param: { orgId },
         json: input,
       });
@@ -153,4 +154,39 @@ export function useCreateTag(orgId: string) {
     },
     onError: () => toast.error("Failed to create tag"),
   });
+}
+
+type DescribeTagInput = { id?: string; name: string; description?: string };
+
+export async function describeTag(orgId: string, input: DescribeTagInput): Promise<string> {
+  const res = await api.orgs[":orgId"].tags.describe.$post({ param: { orgId }, json: input });
+  if (!res.ok) {
+    throw new Error(await readApiError(res, "Failed to write a description"));
+  }
+  return (await res.json()).description;
+}
+
+// An AI-written description for an entry. Cached per name so retyping the same name, or clearing
+// the field again, costs nothing.
+export function tagDescriptionQuery({ orgId, ...input }: DescribeTagInput & { orgId: string }) {
+  return queryOptions({
+    queryKey: [...tagKeys.descriptions(orgId), input.id ?? null, input.name] as const,
+    queryFn: () => describeTag(orgId, input),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+}
+
+export async function saveTagDescription(
+  orgId: string,
+  id: string,
+  description: string,
+): Promise<void> {
+  const res = await api.orgs[":orgId"].tags[":id"].$patch({
+    param: { orgId, id },
+    json: { description },
+  });
+  if (!res.ok) {
+    throw new Error(await readApiError(res, "Failed to save description"));
+  }
 }
