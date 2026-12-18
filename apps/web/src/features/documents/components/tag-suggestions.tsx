@@ -10,11 +10,10 @@ import {
 } from "@/features/documents/queries/suggestions";
 import { type OrgTag, orgTagsQuery, useCreateTag } from "@/features/tags/queries/tags";
 
-// AI tag suggestions are a set, so unlike single-value fields the user picks tags one at a time
-// instead of accepting the whole batch. Each pick uses the normal add-tag path, and the server
-// retires the suggestion on that edit; only the explicit button dismisses it. Renders the
-// "Suggestions" pill for the label row itself, so nothing shows once every suggested tag is
-// already on the document.
+// AI tag suggestions are a set, so the user picks tags one at a time through the normal add-tag
+// path. The server retires the suggestion on that edit; only the explicit button dismisses it.
+// Renders the "Suggestions" pill for the label row itself, so nothing shows once every suggested
+// tag is already on the document.
 export function TagSuggestions({
   orgId,
   documentId,
