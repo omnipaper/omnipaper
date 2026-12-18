@@ -10,53 +10,67 @@ import { PNG } from "pngjs";
 import { getPdfiumLibrary } from "../lib/pdfium";
 import { getStorageDriver } from "../lib/storage";
 import { taskLogger } from "../logger";
+import { PermanentTaskError, shouldRetry } from "./retry";
 
 const THUMBNAIL_WIDTH = 500;
 
 // Writes `<storageKey>.thumb.png`, the key /thumb reads. Only PDFs are enqueued (ingestDocument marks
 // the rest "unsupported"). Pure WASM/JS on purpose: native image libs fail under bun.
-export const thumbnailGenerateTask = defineTask("thumbnail-generate", async ({ documentId }) => {
-  const doc = await getDocumentById(db, { id: documentId });
+export const thumbnailGenerateTask = defineTask(
+  "thumbnail-generate",
+  async ({ documentId }, helpers) => {
+    const doc = await getDocumentById(db, { id: documentId });
 
-  if (!doc) {
-    return;
-  }
-
-  if (doc.thumbnailStatus === "completed") {
-    return;
-  }
-
-  await markDocumentThumbnailProcessing(db, { id: documentId });
-
-  try {
-    const storage = await getStorageDriver();
-
-    if (!storage) {
-      throw new Error("Storage is not configured");
+    if (!doc) {
+      return;
     }
 
-    const original = await storage.getObject({ key: doc.storageKey });
-
-    if (!original) {
-      throw new Error("Original file not found in storage");
+    if (doc.thumbnailStatus === "completed") {
+      return;
     }
 
-    const png = await renderFirstPagePng(new Uint8Array(original.body));
+    await markDocumentThumbnailProcessing(db, { id: documentId });
 
-    await storage.putObject({
-      key: `${doc.storageKey}.thumb.png`,
-      body: png,
-      contentType: "image/png",
-    });
+    try {
+      const storage = await getStorageDriver();
 
-    await markDocumentThumbnailCompleted(db, { id: documentId });
-  } catch (err) {
-    // Swallow and mark failed: render failures are deterministic (e.g. a corrupt PDF), so retries
-    // would only churn. The card falls back to the generic icon.
-    await markDocumentThumbnailFailed(db, { id: documentId });
-    taskLogger.error({ err, documentId }, "thumbnail render failed");
-  }
-});
+      if (!storage) {
+        throw new PermanentTaskError("Storage is not configured");
+      }
+
+      const original = await storage.getObject({ key: doc.storageKey });
+
+      if (!original) {
+        throw new PermanentTaskError("Original file not found in storage");
+      }
+
+      // A render failure is deterministic (e.g. a corrupt PDF), so retries would only churn.
+      const png = await renderFirstPagePng(new Uint8Array(original.body)).catch(
+        (cause: unknown) => {
+          throw new PermanentTaskError("Thumbnail render failed", { cause });
+        },
+      );
+
+      await storage.putObject({
+        key: `${doc.storageKey}.thumb.png`,
+        body: png,
+        contentType: "image/png",
+      });
+
+      await markDocumentThumbnailCompleted(db, { id: documentId });
+    } catch (err) {
+      // Storage and database hiccups go back to the queue, which retries with backoff; the document
+      // stays "processing" in between.
+      if (shouldRetry(err, helpers)) {
+        throw err;
+      }
+
+      // Permanent, or out of attempts: the card falls back to the generic icon.
+      await markDocumentThumbnailFailed(db, { id: documentId });
+      taskLogger.error({ err, documentId }, "thumbnail render failed");
+    }
+  },
+);
 
 async function renderFirstPagePng(pdfBytes: Uint8Array): Promise<Uint8Array> {
   const library = await getPdfiumLibrary();
