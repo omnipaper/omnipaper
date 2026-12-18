@@ -1,15 +1,9 @@
 import { createHash } from "node:crypto";
 import type { Database } from "@omnipaper/database/client";
 import { createId } from "@omnipaper/database/id";
-import {
-  createDocument,
-  getDocumentByHash,
-  markDocumentOcrUnsupported,
-  markDocumentThumbnailCompleted,
-  markDocumentThumbnailUnsupported,
-} from "@omnipaper/database/queries/documents";
+import { createDocument, getDocumentByHash } from "@omnipaper/database/queries/documents";
 import { supportsMime } from "@omnipaper/ocr/resolve";
-import { enqueue } from "@omnipaper/queue/producer";
+import { ensureQueueSchema, prepareJob } from "@omnipaper/queue/producer";
 import { getOcrSettings } from "@omnipaper/settings/ocr-settings";
 import { matchesFileSignature, resolveUploadMimeType } from "@omnipaper/shared/formats";
 import type { StorageDriver } from "@omnipaper/storage/driver";
@@ -61,6 +55,38 @@ export async function ingestDocument(input: IngestDocumentInput): Promise<Ingest
   const storageKey = `${organizationId}/${id}`;
   const title = input.title?.trim() || stripExtension(filename);
 
+  const { definitionId } = await getOcrSettings();
+
+  // Pick the lane that yields the document's text: OCR (PDF + images, external provider), native
+  // extraction (txt, docx — no provider), or none. Genuinely text-less unsupported types fall through.
+  const lane = supportsMime(definitionId, mimeType)
+    ? "ocr"
+    : isTextExtractable(mimeType)
+      ? "text"
+      : "unsupported";
+
+  const jobs = [
+    prepareJob("workflow-dispatch", {
+      documentId: id,
+      trigger: "document.created",
+      triggerEventId: createId("wfe"),
+    }),
+  ];
+
+  if (lane !== "unsupported") {
+    jobs.push(prepareJob(lane === "ocr" ? "ocr-extract" : "text-extract", { documentId: id }));
+  }
+
+  // Thumbnails: PDFs get a first-page render in the background; images are their own preview (the
+  // /thumb endpoint serves the original bytes for them — no render needed), so they start out
+  // complete; everything else shows a generic icon. Independent of OCR above.
+  const isPdf = mimeType === "application/pdf";
+
+  if (isPdf) {
+    jobs.push(prepareJob("thumbnail-generate", { documentId: id }));
+  }
+
+  await ensureQueueSchema();
   await driver.putObject({ key: storageKey, body: bytes, contentType: mimeType });
 
   try {
@@ -76,6 +102,13 @@ export async function ingestDocument(input: IngestDocumentInput): Promise<Ingest
       sha256,
       documentDate: input.documentDate,
       createdAt: input.createdAt,
+      ocrStatus: lane === "unsupported" ? "unsupported" : "pending",
+      thumbnailStatus: isPdf
+        ? "pending"
+        : mimeType.startsWith("image/")
+          ? "completed"
+          : "unsupported",
+      jobs,
     });
   } catch (err) {
     await driver.deleteObject({ key: storageKey });
@@ -90,50 +123,19 @@ export async function ingestDocument(input: IngestDocumentInput): Promise<Ingest
     throw err;
   }
 
-  await enqueue("workflow-dispatch", {
-    documentId: id,
-    trigger: "document.created",
-    triggerEventId: createId("wfe"),
-  });
-
-  const { definitionId } = await getOcrSettings();
-
-  // Pick the lane that yields the document's text: OCR (PDF + images, external provider), native
-  // extraction (txt, docx — no provider), or none. Genuinely text-less unsupported types fall through.
-  const lane = supportsMime(definitionId, mimeType)
-    ? "ocr"
-    : isTextExtractable(mimeType)
-      ? "text"
-      : "unsupported";
-
-  if (lane === "unsupported") {
-    await markDocumentOcrUnsupported(db, { id });
-  } else {
-    await enqueue(lane === "ocr" ? "ocr-extract" : "text-extract", { documentId: id });
-  }
-
-  // Thumbnails: PDFs get a first-page render in the background; images are their own preview (the
-  // /thumb endpoint serves the original bytes for them — no render needed), so mark them complete up
-  // front; everything else shows a generic icon, so mark it unsupported. Independent of OCR above.
-  if (mimeType === "application/pdf") {
-    await enqueue("thumbnail-generate", { documentId: id });
-  } else if (mimeType.startsWith("image/")) {
-    await markDocumentThumbnailCompleted(db, { id });
-  } else {
-    await markDocumentThumbnailUnsupported(db, { id });
-  }
-
   return { status: "created", document: { id, title } };
 }
 
 // Postgres unique-violation SQLSTATE — distinguishes a dedup race from any other insert failure.
+// drizzle wraps the pg error, so the code can sit on `.cause` rather than `.code`.
 function isUniqueViolation(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code?: unknown }).code === "23505"
-  );
+  if (typeof err !== "object" || err === null) {
+    return false;
+  }
+
+  const e = err as { code?: string; cause?: { code?: string } };
+
+  return e.code === "23505" || e.cause?.code === "23505";
 }
 
 // Title drops the extension (mimeType already carries it); the stored filename keeps it.

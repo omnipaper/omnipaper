@@ -3,12 +3,19 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { recordEvent } from "../activity";
 import { user as userTable } from "../auth-schema";
 import type { Database } from "../client";
-import { activityEvents, documents, documentTypes, storagePaths } from "../schema";
+import {
+  activityEvents,
+  documents,
+  documentTypes,
+  type NewDocument,
+  storagePaths,
+} from "../schema";
 import {
   buildDocumentOrderBy,
   buildDocumentWhere,
   type CustomPropertyTypeMap,
 } from "./document-filters";
+import { createJobs, type NewJob } from "./jobs";
 // One page of the document list. The list is fetched in batches of this size (offset pagination);
 // the API turns the offset into an opaque cursor for the client.
 export const DEFAULT_PAGE_SIZE = 40;
@@ -262,6 +269,10 @@ export type CreateDocumentInput = {
   sha256: string;
   documentDate?: string;
   createdAt?: Date;
+  ocrStatus?: NewDocument["ocrStatus"];
+  thumbnailStatus?: NewDocument["thumbnailStatus"];
+  // Queued in the same transaction as the row: a document never exists without its processing jobs.
+  jobs?: NewJob[];
 };
 export async function createDocument(db: Database, input: CreateDocumentInput) {
   await db.transaction(async (tx) => {
@@ -277,6 +288,8 @@ export async function createDocument(db: Database, input: CreateDocumentInput) {
       sha256: input.sha256,
       documentDate: input.documentDate,
       createdAt: input.createdAt,
+      ocrStatus: input.ocrStatus,
+      thumbnailStatus: input.thumbnailStatus,
     });
     await recordEvent(tx, {
       organizationId: input.organizationId,
@@ -284,6 +297,7 @@ export async function createDocument(db: Database, input: CreateDocumentInput) {
       event: "document.created",
       actor: input.createdBy ? { type: "user", id: input.createdBy } : { type: "system" },
     });
+    await createJobs(tx, input.jobs ?? []);
   });
 }
 export type UpdateDocumentInput = {
