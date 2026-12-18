@@ -84,10 +84,12 @@ export const aiSuggestionFieldEnum = pgEnum("ai_suggestion_field", [
   "customProperty",
 ]);
 
+// "dismissed" is an explicit rejection. "superseded" means the user set the field by hand instead.
 export const aiSuggestionStatusEnum = pgEnum("ai_suggestion_status", [
   "pending",
   "accepted",
   "dismissed",
+  "superseded",
 ]);
 
 export const fieldSourceEnum = pgEnum("field_source", FIELD_SOURCES);
@@ -526,10 +528,10 @@ export const aiSuggestions = pgTable(
   (t) => [
     uniqueIndex("ai_suggestions_doc_field_idx")
       .on(t.documentId, t.field)
-      .where(sql`${t.customPropertyDefinitionId} is null`),
+      .where(sql`${t.customPropertyDefinitionId} is null and ${t.status} = 'pending'`),
     uniqueIndex("ai_suggestions_doc_field_def_idx")
       .on(t.documentId, t.field, t.customPropertyDefinitionId)
-      .where(sql`${t.customPropertyDefinitionId} is not null`),
+      .where(sql`${t.customPropertyDefinitionId} is not null and ${t.status} = 'pending'`),
     index("ai_suggestions_doc_status_idx").on(t.documentId, t.status),
   ],
 );

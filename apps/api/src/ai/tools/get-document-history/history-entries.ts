@@ -34,7 +34,7 @@ export type HistoryEntry =
       field: SuggestionField;
       definition?: EntityRef;
       value: FieldChangeValue;
-      status: "pending" | "dismissed";
+      status: "pending" | "dismissed" | "superseded";
       resolvedBy?: string;
       resolvedAt?: string;
     };
@@ -86,7 +86,7 @@ export function toSuggestionEntries(
     field: SuggestionField;
     customPropertyDefinitionId: string | null;
     suggestedValue: AiSuggestionValue;
-    status: "pending" | "accepted" | "dismissed";
+    status: "pending" | "accepted" | "dismissed" | "superseded";
     createdAt: Date;
     resolvedAt: Date | null;
     resolvedByName: string | null;

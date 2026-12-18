@@ -104,9 +104,10 @@ export async function executeGetDocumentHistory(
 export const getDocumentHistoryTool = tool({
   description:
     "Full metadata history of a document: applied field changes (old → new, who, when) and AI " +
-    "suggestions with their fate (pending or dismissed). Newest first. `source` is human, ai (a " +
-    "model decision) or workflow (a fixed workflow action). Changes made during a workflow run " +
-    "carry `workflow`; when its `changedSince` is true the workflow was edited after that run.",
+    "suggestions with their fate (pending, dismissed = rejected by the user, superseded = the " +
+    "user set the field by hand instead). Newest first. `source` is human, ai (a model " +
+    "decision) or workflow (a fixed workflow action). Changes made during a workflow run carry " +
+    "`workflow`; when its `changedSince` is true the workflow was edited after that run.",
   inputSchema,
   contextSchema: aiToolContextSchema,
   execute: (input, { context }) => executeGetDocumentHistory(context, input),
