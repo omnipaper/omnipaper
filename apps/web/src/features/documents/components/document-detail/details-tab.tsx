@@ -14,14 +14,6 @@ type Props = Pick<
   documentId: string;
 };
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-      {children}
-    </h3>
-  );
-}
-
 export function DetailsTab({
   orgId,
   documentId,
@@ -54,8 +46,7 @@ export function DetailsTab({
       {hasProperties ? (
         <>
           <Separator />
-          <section className="flex flex-col gap-3">
-            <SectionLabel>Custom properties</SectionLabel>
+          <section aria-label="Custom properties">
             <CustomPropertyFields
               orgId={orgId}
               documentId={documentId}
