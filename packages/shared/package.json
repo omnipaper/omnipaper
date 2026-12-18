@@ -13,6 +13,7 @@
     "./storage-paths": "./src/storage-paths.ts",
     "./saved-views": "./src/saved-views.ts",
     "./ai-models": "./src/ai-models.ts",
+    "./ai-suggestion-values": "./src/ai-suggestion-values.ts",
     "./workflows/triggers": "./src/workflows/triggers.ts",
     "./workflows/actions": "./src/workflows/actions.ts",
     "./workflows/ai-assign": "./src/workflows/ai-assign.ts",

@@ -6,7 +6,11 @@ import {
   getLatestFieldSources,
   recordFieldChanges,
 } from "@omnipaper/database/field-changes";
-import { upsertAiSuggestion } from "@omnipaper/database/queries/ai-suggestions";
+import {
+  getDismissedSuggestions,
+  type UpsertAiSuggestionInput,
+  upsertAiSuggestion,
+} from "@omnipaper/database/queries/ai-suggestions";
 import {
   addPropertyOption,
   getDocumentPropertyValues,
@@ -23,6 +27,7 @@ import {
   getTagsByDocumentIds,
 } from "@omnipaper/database/queries/tags";
 import { getAiRuntimeConfig } from "@omnipaper/settings/ai-settings";
+import { withoutDismissed } from "@omnipaper/shared/ai-suggestion-values";
 import { isValidStoragePath, normalizeStoragePath } from "@omnipaper/shared/storage-paths";
 import type { AiAssignParams } from "@omnipaper/shared/workflows/ai-assign";
 import {
@@ -109,6 +114,19 @@ export async function runAiAssignMetadata(
   );
   const changes: FieldChangeInput[] = [];
 
+  const dismissed = await getDismissedSuggestions(db, { documentId: doc.id });
+  // Never re-proposes what the user already rejected for this field on this document.
+  const suggest = async (input: Omit<UpsertAiSuggestionInput, "documentId">) => {
+    const definitionId = input.customPropertyDefinitionId ?? null;
+    const rejected = dismissed
+      .filter((row) => row.field === input.field && row.customPropertyDefinitionId === definitionId)
+      .map((row) => row.suggestedValue);
+    const suggestedValue = withoutDismissed(input.suggestedValue, rejected);
+    if (suggestedValue) {
+      await upsertAiSuggestion(db, { ...input, documentId: doc.id, suggestedValue });
+    }
+  };
+
   if (config.documentType && result.documentType) {
     const match = types.find((t) => t.name === result.documentType);
     if (match) {
@@ -129,12 +147,8 @@ export async function runAiAssignMetadata(
             newValue: { id: match.id, name: match.name },
           });
         }
-      } else {
-        await upsertAiSuggestion(db, {
-          documentId: doc.id,
-          field: "documentType",
-          suggestedValue: { id: match.id },
-        });
+      } else if (doc.documentTypeId !== match.id) {
+        await suggest({ field: "documentType", suggestedValue: { id: match.id } });
       }
     }
   }
@@ -168,9 +182,8 @@ export async function runAiAssignMetadata(
             });
           }
         }
-      } else {
-        await upsertAiSuggestion(db, {
-          documentId: doc.id,
+      } else if (!match || doc.storagePathId !== match.id) {
+        await suggest({
           field: "storagePath",
           suggestedValue: match ? { id: match.id } : { value: wanted },
         });
@@ -197,10 +210,10 @@ export async function runAiAssignMetadata(
       }
     }
 
+    const currentTagIds = new Set(
+      (await getTagsByDocumentIds(db, { documentIds: [doc.id] })).map((t) => t.id),
+    );
     if (config.tags.mode === "apply") {
-      const currentTagIds = new Set(
-        (await getTagsByDocumentIds(db, { documentIds: [doc.id] })).map((t) => t.id),
-      );
       const tagById = new Map(tags.map((t) => [t.id, t] as const));
       for (const id of existingIds) {
         await addDocumentTag(db, { documentId: doc.id, tagId: id });
@@ -217,12 +230,12 @@ export async function runAiAssignMetadata(
         }
       }
     } else {
+      const missingIds = existingIds.filter((id) => !currentTagIds.has(id));
       const suggestedNewNames = config.tags.allowNew ? newNames : [];
-      if (existingIds.length > 0 || suggestedNewNames.length > 0) {
-        await upsertAiSuggestion(db, {
-          documentId: doc.id,
+      if (missingIds.length > 0 || suggestedNewNames.length > 0) {
+        await suggest({
           field: "tags",
-          suggestedValue: { existingIds, newNames: suggestedNewNames },
+          suggestedValue: { existingIds: missingIds, newNames: suggestedNewNames },
         });
       }
     }
@@ -242,12 +255,8 @@ export async function runAiAssignMetadata(
           newValue: { value: result.title },
         });
       }
-    } else {
-      await upsertAiSuggestion(db, {
-        documentId: doc.id,
-        field: "title",
-        suggestedValue: { value: result.title },
-      });
+    } else if (doc.title !== result.title) {
+      await suggest({ field: "title", suggestedValue: { value: result.title } });
     }
   }
 
@@ -268,12 +277,8 @@ export async function runAiAssignMetadata(
           newValue: { value: result.documentDate },
         });
       }
-    } else {
-      await upsertAiSuggestion(db, {
-        documentId: doc.id,
-        field: "documentDate",
-        suggestedValue: { value: result.documentDate },
-      });
+    } else if (doc.documentDate !== result.documentDate) {
+      await suggest({ field: "documentDate", suggestedValue: { value: result.documentDate } });
     }
   }
 
@@ -288,10 +293,10 @@ export async function runAiAssignMetadata(
         continue;
       }
       const allowNew = def.definition.type === "select" && (cfg.allowNew ?? false);
+      const prevRow = propertyRows.find((row) => row.definitionId === def.definition.id);
+      const current = propertyChangeSnapshot(def.definition.type, def.options, prevRow);
       if (cfg.mode === "apply") {
-        const prevRow = propertyRows.find((row) => row.definitionId === def.definition.id);
-        const hasValue = propertyChangeSnapshot(def.definition.type, def.options, prevRow) !== null;
-        if (!aiMayWrite(hasValue, sourceByDefinition.get(def.definition.id))) {
+        if (!aiMayWrite(current !== null, sourceByDefinition.get(def.definition.id))) {
           continue;
         }
         let createdOption: { id: string; label: string } | null = null;
@@ -320,27 +325,38 @@ export async function runAiAssignMetadata(
       } else if (def.definition.type === "select") {
         const option = def.options.find((o) => o.label.toLowerCase() === value.toLowerCase());
         if (option) {
-          await upsertAiSuggestion(db, {
-            documentId: doc.id,
-            field: "customProperty",
-            customPropertyDefinitionId: def.definition.id,
-            suggestedValue: { selectOptionId: option.id },
-          });
+          if (option.id !== prevRow?.selectOptionId) {
+            await suggest({
+              field: "customProperty",
+              customPropertyDefinitionId: def.definition.id,
+              suggestedValue: { selectOptionId: option.id },
+            });
+          }
         } else if (allowNew) {
-          await upsertAiSuggestion(db, {
-            documentId: doc.id,
+          await suggest({
             field: "customProperty",
             customPropertyDefinitionId: def.definition.id,
             suggestedValue: { newOptionLabel: value },
           });
         }
       } else {
-        await upsertAiSuggestion(db, {
-          documentId: doc.id,
-          field: "customProperty",
-          customPropertyDefinitionId: def.definition.id,
-          suggestedValue: { value },
-        });
+        const coerced = coerceCustomValue(def.definition.type, def.options, value);
+        const proposed = coerced
+          ? propertyChangeSnapshot(def.definition.type, def.options, coerced)
+          : null;
+        const unchanged =
+          proposed !== null &&
+          current !== null &&
+          "value" in proposed &&
+          "value" in current &&
+          proposed.value === current.value;
+        if (!unchanged) {
+          await suggest({
+            field: "customProperty",
+            customPropertyDefinitionId: def.definition.id,
+            suggestedValue: { value },
+          });
+        }
       }
     }
   }

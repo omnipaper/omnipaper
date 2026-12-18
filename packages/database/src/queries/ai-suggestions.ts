@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { user } from "../auth-schema";
 import type { Database } from "../client";
 import { aiSuggestions, type NewAiSuggestion } from "../schema";
@@ -26,16 +26,15 @@ export type SetSuggestionStatusInput = {
   resolvedBy?: string | null;
 };
 
-export type DismissSuggestionsForFieldInput = {
+export type SupersedeSuggestionsForFieldInput = {
   documentId: string;
   field: NewAiSuggestion["field"];
   customPropertyDefinitionId?: string | null;
   resolvedBy?: string | null;
 };
 
-// One open suggestion per (document, field, customPropertyDefinitionId): a re-run replaces the
-// previous one and reopens it as pending. Backed by ai_suggestions_doc_field_def_idx (NULLS NOT
-// DISTINCT), so the NULL definition id of non-custom fields still collapses to one row.
+// One pending suggestion per (document, field, customPropertyDefinitionId): a re-run replaces it.
+// Resolved rows are kept as history. The conflict predicates repeat the partial unique indexes.
 export async function upsertAiSuggestion(db: Database, input: UpsertAiSuggestionInput) {
   const customPropertyDefinitionId = input.customPropertyDefinitionId ?? null;
   const values = {
@@ -58,7 +57,7 @@ export async function upsertAiSuggestion(db: Database, input: UpsertAiSuggestion
           .values(values)
           .onConflictDoUpdate({
             target: [aiSuggestions.documentId, aiSuggestions.field],
-            targetWhere: isNull(aiSuggestions.customPropertyDefinitionId),
+            targetWhere: sql`${aiSuggestions.customPropertyDefinitionId} is null and ${aiSuggestions.status} = 'pending'`,
             set,
           })
           .returning()
@@ -71,7 +70,7 @@ export async function upsertAiSuggestion(db: Database, input: UpsertAiSuggestion
               aiSuggestions.field,
               aiSuggestions.customPropertyDefinitionId,
             ],
-            targetWhere: isNotNull(aiSuggestions.customPropertyDefinitionId),
+            targetWhere: sql`${aiSuggestions.customPropertyDefinitionId} is not null and ${aiSuggestions.status} = 'pending'`,
             set,
           })
           .returning();
@@ -113,6 +112,19 @@ export async function getPendingSuggestions(db: Database, params: GetPendingSugg
     );
 }
 
+export async function getDismissedSuggestions(db: Database, params: { documentId: string }) {
+  return db
+    .select({
+      field: aiSuggestions.field,
+      customPropertyDefinitionId: aiSuggestions.customPropertyDefinitionId,
+      suggestedValue: aiSuggestions.suggestedValue,
+    })
+    .from(aiSuggestions)
+    .where(
+      and(eq(aiSuggestions.documentId, params.documentId), eq(aiSuggestions.status, "dismissed")),
+    );
+}
+
 export async function getSuggestionById(db: Database, params: GetSuggestionByIdParams) {
   const [suggestion] = await db
     .select()
@@ -127,21 +139,28 @@ export async function setSuggestionStatus(db: Database, input: SetSuggestionStat
   const [suggestion] = await db
     .update(aiSuggestions)
     .set({ status: input.status, resolvedBy: input.resolvedBy ?? null, resolvedAt: new Date() })
-    .where(and(eq(aiSuggestions.id, input.id), eq(aiSuggestions.documentId, input.documentId)))
+    .where(
+      and(
+        eq(aiSuggestions.id, input.id),
+        eq(aiSuggestions.documentId, input.documentId),
+        eq(aiSuggestions.status, "pending"),
+      ),
+    )
     .returning();
 
   return suggestion;
 }
 
-// A manual edit to a field invalidates any pending suggestion for it, so the chip stops showing.
-export async function dismissSuggestionsForField(
+// A manual edit to a field retires any pending suggestion for it, so the chip stops showing.
+// Not a rejection: the user may never have looked at the suggestion.
+export async function supersedeSuggestionsForField(
   db: Database,
-  params: DismissSuggestionsForFieldInput,
+  params: SupersedeSuggestionsForFieldInput,
 ) {
   const defId = params.customPropertyDefinitionId;
   await db
     .update(aiSuggestions)
-    .set({ status: "dismissed", resolvedBy: params.resolvedBy ?? null, resolvedAt: new Date() })
+    .set({ status: "superseded", resolvedBy: params.resolvedBy ?? null, resolvedAt: new Date() })
     .where(
       and(
         eq(aiSuggestions.documentId, params.documentId),

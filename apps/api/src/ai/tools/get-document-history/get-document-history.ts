@@ -99,7 +99,8 @@ export async function executeGetDocumentHistory(
 export const getDocumentHistoryTool = tool({
   description:
     "Full metadata history of a document: applied field changes (old → new, who, when) and AI " +
-    "suggestions with their fate (pending or dismissed). Newest first.",
+    "suggestions with their fate (pending, dismissed = rejected by the user, superseded = the " +
+    "user set the field by hand instead). Newest first.",
   inputSchema,
   contextSchema: aiToolContextSchema,
   execute: (input, { context }) => executeGetDocumentHistory(context, input),

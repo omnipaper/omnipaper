@@ -2,10 +2,10 @@ import { zValidator } from "@hono/zod-validator";
 import { db } from "@omnipaper/database/client";
 import { type FieldChangeInput, recordFieldChanges } from "@omnipaper/database/field-changes";
 import {
-  dismissSuggestionsForField,
   getPendingSuggestions,
   getSuggestionById,
   setSuggestionStatus,
+  supersedeSuggestionsForField,
 } from "@omnipaper/database/queries/ai-suggestions";
 import {
   addPropertyOption,
@@ -622,7 +622,7 @@ export const documentsRoutes = new Hono<{
       for (const key of Object.keys(values)) {
         const field = supersededField[key];
         if (field) {
-          await dismissSuggestionsForField(db, { documentId: id, field, resolvedBy: userId });
+          await supersedeSuggestionsForField(db, { documentId: id, field, resolvedBy: userId });
         }
       }
       return c.json({ ok: true });
@@ -809,7 +809,7 @@ export const documentsRoutes = new Hono<{
           ],
         });
       }
-      await dismissSuggestionsForField(db, {
+      await supersedeSuggestionsForField(db, {
         documentId,
         field: "tags",
         resolvedBy: c.get("user")?.id ?? null,
@@ -861,6 +861,12 @@ export const documentsRoutes = new Hono<{
             newValue: propertyChangeSnapshot(found.definition.type, found.options, columns),
           },
         ],
+      });
+      await supersedeSuggestionsForField(db, {
+        documentId,
+        field: "customProperty",
+        customPropertyDefinitionId: definitionId,
+        resolvedBy: c.get("user")?.id ?? null,
       });
       return c.json({ ok: true });
     },
