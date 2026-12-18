@@ -29,6 +29,13 @@
       "when": 1788456711618,
       "tag": "0003_clumsy_solo",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797555140415,
+      "tag": "0004_cultured_goliath",
+      "breakpoints": true
     }
   ]
 }
