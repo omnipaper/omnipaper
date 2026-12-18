@@ -2,7 +2,12 @@ import type { FieldChangeValue, FieldSource } from "@omnipaper/shared/field-chan
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { user } from "./auth-schema";
 import type { Database } from "./client";
-import { documentFieldChanges, type NewDocumentFieldChange } from "./schema";
+import {
+  documentFieldChanges,
+  type NewDocumentFieldChange,
+  workflowRuns,
+  workflows,
+} from "./schema";
 
 type DbOrTx = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -19,6 +24,7 @@ export type RecordFieldChangesInput = {
   documentId: string;
   source: FieldSource;
   createdBy?: string | null;
+  workflowRunId?: string | null;
   changes: FieldChangeInput[];
 };
 
@@ -89,6 +95,7 @@ export async function recordFieldChanges(tx: DbOrTx, input: RecordFieldChangesIn
         oldValue: change.oldValue ?? null,
         newValue: change.newValue ?? null,
         source: input.source,
+        workflowRunId: input.workflowRunId ?? null,
         createdBy: input.createdBy ?? null,
       });
     }
@@ -112,9 +119,16 @@ export async function getDocumentFieldChanges(
       source: documentFieldChanges.source,
       createdAt: documentFieldChanges.createdAt,
       createdByName: user.name,
+      workflowRunId: documentFieldChanges.workflowRunId,
+      workflowId: workflowRuns.workflowId,
+      workflowName: workflowRuns.workflowName,
+      workflowRanAt: workflowRuns.startedAt,
+      workflowUpdatedAt: workflows.updatedAt,
     })
     .from(documentFieldChanges)
     .leftJoin(user, eq(documentFieldChanges.createdBy, user.id))
+    .leftJoin(workflowRuns, eq(documentFieldChanges.workflowRunId, workflowRuns.id))
+    .leftJoin(workflows, eq(workflowRuns.workflowId, workflows.id))
     .where(
       and(
         eq(documentFieldChanges.documentId, params.documentId),

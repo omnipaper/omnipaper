@@ -36,6 +36,7 @@ async function runAction(
     storagePathId: string | null;
     documentDate: string | null;
   },
+  workflowRunId: string,
 ): Promise<ActionResult> {
   switch (action.type) {
     case "tag.add": {
@@ -56,7 +57,8 @@ async function runAction(
       if (!current.some((t) => t.id === tag.id)) {
         await recordFieldChanges(db, {
           documentId: doc.id,
-          source: "ai",
+          source: "workflow",
+          workflowRunId,
           changes: [{ field: "tags", newValue: { id: tag.id, name: tag.name } }],
         });
       }
@@ -69,14 +71,15 @@ async function runAction(
       if (attached) {
         await recordFieldChanges(db, {
           documentId: doc.id,
-          source: "ai",
+          source: "workflow",
+          workflowRunId,
           changes: [{ field: "tags", oldValue: { id: attached.id, name: attached.name } }],
         });
       }
       return { actionId: action.id, type: action.type, status: "ok" };
     }
     case "ai.assignMetadata": {
-      const result = await runAiAssignMetadata(doc, action.config);
+      const result = await runAiAssignMetadata(doc, action.config, { workflowRunId });
       return {
         actionId: action.id,
         type: action.type,
@@ -94,14 +97,24 @@ async function runAction(
 export const workflowRunTask = defineTask(
   "workflow-run",
   async ({ workflowId, documentId, triggerEventId }) => {
-    const run = await insertWorkflowRun(db, { workflowId, documentId, triggerEventId });
+    // Loaded before the run row because the run stores a snapshot of the workflow name.
+    const workflow = await getWorkflowById(db, { id: workflowId });
+    if (!workflow) {
+      return;
+    }
+
+    const run = await insertWorkflowRun(db, {
+      workflowId,
+      workflowName: workflow.name,
+      documentId,
+      triggerEventId,
+    });
     if (!run) {
       return;
     }
 
-    const workflow = await getWorkflowById(db, { id: workflowId });
     const doc = await getDocumentById(db, { id: documentId });
-    if (!workflow || !doc) {
+    if (!doc) {
       await finishWorkflowRun(db, { id: run.id, status: "skipped" });
       return;
     }
@@ -122,7 +135,7 @@ export const workflowRunTask = defineTask(
     const results: ActionResult[] = [];
     for (const action of definition.actions) {
       try {
-        results.push(await runAction(action, doc));
+        results.push(await runAction(action, doc, run.id));
       } catch (err) {
         results.push({
           actionId: action.id,

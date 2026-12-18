@@ -16,6 +16,7 @@ import {
   type HistoryEntry,
   type HistoryLookups,
   toSuggestionEntries,
+  workflowRef,
 } from "./history-entries";
 
 const inputSchema = z.object({
@@ -78,16 +79,20 @@ export async function executeGetDocumentHistory(
   };
 
   const entries: HistoryEntry[] = [
-    ...changes.map((row): HistoryEntry => ({
-      kind: "change",
-      at: row.createdAt.toISOString(),
-      field: row.field,
-      definition: definitionRef(row.customPropertyDefinitionId, lookups),
-      old: row.oldValue,
-      new: row.newValue,
-      source: row.source,
-      ...(row.createdByName ? { by: row.createdByName } : {}),
-    })),
+    ...changes.map((row): HistoryEntry => {
+      const workflow = workflowRef(row);
+      return {
+        kind: "change",
+        at: row.createdAt.toISOString(),
+        field: row.field,
+        definition: definitionRef(row.customPropertyDefinitionId, lookups),
+        old: row.oldValue,
+        new: row.newValue,
+        source: row.source,
+        ...(row.createdByName ? { by: row.createdByName } : {}),
+        ...(workflow ? { workflow } : {}),
+      };
+    }),
     ...open.flatMap((row) => toSuggestionEntries(row, lookups)),
   ]
     .sort((a, b) => b.at.localeCompare(a.at))
@@ -100,7 +105,9 @@ export const getDocumentHistoryTool = tool({
   description:
     "Full metadata history of a document: applied field changes (old → new, who, when) and AI " +
     "suggestions with their fate (pending, dismissed = rejected by the user, superseded = the " +
-    "user set the field by hand instead). Newest first.",
+    "user set the field by hand instead). Newest first. `source` is human, ai (a model " +
+    "decision) or workflow (a fixed workflow action). Changes made during a workflow run carry " +
+    "`workflow`; when its `changedSince` is true the workflow was edited after that run.",
   inputSchema,
   contextSchema: aiToolContextSchema,
   execute: (input, { context }) => executeGetDocumentHistory(context, input),
