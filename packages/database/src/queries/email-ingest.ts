@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Database } from "../client";
 import {
   type EmailIngestAccount,
+  type EmailIngestProcessedRow,
   emailIngestAccounts,
   emailIngestProcessed,
   type NewEmailIngestProcessed,
@@ -144,12 +145,12 @@ export async function setEmailIngestAccountPollResult(
     .where(eq(emailIngestAccounts.id, params.id));
 }
 
-export async function hasProcessedMessage(
+export async function getProcessedMessage(
   db: Database,
   params: { accountId: string; messageId: string },
-): Promise<boolean> {
+): Promise<{ status: EmailIngestProcessedRow["status"]; attempts: number } | undefined> {
   const [row] = await db
-    .select({ id: emailIngestProcessed.id })
+    .select({ status: emailIngestProcessed.status, attempts: emailIngestProcessed.attempts })
     .from(emailIngestProcessed)
     .where(
       and(
@@ -159,15 +160,27 @@ export async function hasProcessedMessage(
     )
     .limit(1);
 
-  return row !== undefined;
+  return row;
 }
 
 export async function recordProcessedMessage(
   db: Database,
   input: NewEmailIngestProcessed,
 ): Promise<void> {
-  // Race-safe against a concurrent poll of the same mailbox: first writer wins.
-  await db.insert(emailIngestProcessed).values(input).onConflictDoNothing();
+  // A mail that was "retrying" already has a row, so a later attempt overwrites it.
+  await db
+    .insert(emailIngestProcessed)
+    .values(input)
+    .onConflictDoUpdate({
+      target: [emailIngestProcessed.accountId, emailIngestProcessed.messageId],
+      set: {
+        status: input.status,
+        error: input.error ?? null,
+        documentIds: input.documentIds ?? [],
+        attempts: input.attempts ?? 1,
+        processedAt: new Date(),
+      },
+    });
 }
 
 export async function getRecentProcessedMessages(

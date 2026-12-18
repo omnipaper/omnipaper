@@ -45,3 +45,10 @@ export class UnsupportedFileTypeError extends Error {
     this.name = "UnsupportedFileTypeError";
   }
 }
+
+export class UnreadableMessageError extends Error {
+  constructor(cause: unknown) {
+    super(`Message could not be parsed: ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = "UnreadableMessageError";
+  }
+}

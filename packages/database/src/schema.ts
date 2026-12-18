@@ -103,6 +103,8 @@ export const emailIngestPostActionEnum = pgEnum("email_ingest_post_action", [
 export const emailIngestProcessedStatusEnum = pgEnum("email_ingest_processed_status", [
   "ingested",
   "skipped",
+  // Failed on something that may pass next time; the next poll picks the mail up again.
+  "retrying",
   "failed",
 ]);
 
@@ -403,6 +405,7 @@ export const emailIngestProcessed = pgTable(
     status: emailIngestProcessedStatusEnum("status").notNull(),
     error: text("error"),
     documentIds: jsonb("document_ids").$type<string[]>().notNull().default([]),
+    attempts: integer("attempts").notNull().default(1),
     processedAt: timestamp("processed_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

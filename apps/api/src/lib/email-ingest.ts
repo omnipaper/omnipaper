@@ -4,7 +4,7 @@ import { db } from "@omnipaper/database/client";
 import { createId } from "@omnipaper/database/id";
 import {
   getEmailIngestAccountById,
-  hasProcessedMessage,
+  getProcessedMessage,
   recordProcessedMessage,
   setEmailIngestAccountPollResult,
 } from "@omnipaper/database/queries/email-ingest";
@@ -15,8 +15,13 @@ import { getEmailIngestAllowInternalHosts } from "@omnipaper/settings/email-sett
 import { isUploadAllowed, MAX_UPLOAD_BYTES } from "@omnipaper/shared/formats";
 import { ImapFlow } from "imapflow";
 import { type Attachment, simpleParser } from "mailparser";
-import { PasswordProtectedPdfError, UnsupportedFileTypeError } from "../errors";
+import {
+  PasswordProtectedPdfError,
+  UnreadableMessageError,
+  UnsupportedFileTypeError,
+} from "../errors";
 import { emailIngestLogger } from "../logger";
+import { resolveFailureStatus, resolvePostAction } from "./email-ingest-policy";
 import { type IngestResult, ingestDocument } from "./ingest";
 import { getStorageDriver } from "./storage";
 
@@ -176,7 +181,12 @@ export function isDocumentAttachment(attachment: Attachment): boolean {
   return Boolean(attachment.filename) && !attachment.cid;
 }
 
-export type PollSummary = { messages: number; documents: number; failed: number };
+export type PollSummary = {
+  messages: number;
+  documents: number;
+  failed: number;
+  retrying: number;
+};
 
 export async function pollEmailIngestAccount(accountId: string): Promise<PollSummary | null> {
   const account = await getEmailIngestAccountById(db, { id: accountId });
@@ -217,7 +227,7 @@ export async function pollEmailIngestAccount(accountId: string): Promise<PollSum
     password: decryptSecret(account.passwordEncrypted),
   });
 
-  const summary: PollSummary = { messages: 0, documents: 0, failed: 0 };
+  const summary: PollSummary = { messages: 0, documents: 0, failed: 0, retrying: 0 };
 
   try {
     await client.connect();
@@ -240,6 +250,8 @@ export async function pollEmailIngestAccount(accountId: string): Promise<PollSum
           summary.documents += outcome.documents;
         } else if (outcome.kind === "failed") {
           summary.failed += 1;
+        } else if (outcome.kind === "retrying") {
+          summary.retrying += 1;
         }
       }
     } finally {
@@ -248,7 +260,9 @@ export async function pollEmailIngestAccount(accountId: string): Promise<PollSum
 
     await client.logout();
 
-    if (summary.failed > 0) {
+    const unsuccessful = summary.failed + summary.retrying;
+
+    if (unsuccessful > 0) {
       emailIngestLogger.warn({ accountId: account.id, ...summary }, "email poll had failures");
     } else {
       emailIngestLogger.debug({ accountId: account.id, ...summary }, "email poll finished");
@@ -259,12 +273,12 @@ export async function pollEmailIngestAccount(accountId: string): Promise<PollSum
     await setEmailIngestAccountPollResult(db, {
       id: account.id,
       status:
-        summary.failed > 0
-          ? `partial (${summary.messages} messages, ${summary.documents} documents, ${summary.failed} failed)`
+        unsuccessful > 0
+          ? `partial (${summary.messages} messages, ${summary.documents} documents, ${summary.failed} failed, ${summary.retrying} to retry)`
           : `ok (${summary.messages} messages, ${summary.documents} documents)`,
       error:
-        summary.failed > 0
-          ? `${summary.failed} of ${summary.messages} messages failed to ingest. See the processed log for details.`
+        unsuccessful > 0
+          ? `${unsuccessful} of ${summary.messages} messages failed to ingest, ${summary.retrying} will be retried on the next poll. See the processed log for details.`
           : null,
     });
 
@@ -292,6 +306,7 @@ type MessageOutcome =
   | { kind: "already-processed" }
   | { kind: "skipped" }
   | { kind: "processed"; documents: number }
+  | { kind: "retrying" }
   | { kind: "failed" };
 
 async function processMessage(
@@ -312,9 +327,13 @@ async function processMessage(
   const messageId = envelope.messageId || `uid:${account.folder}:${uid}`;
   const fromAddress = envelope.from?.[0]?.address ?? "";
 
-  if (await hasProcessedMessage(db, { accountId: account.id, messageId })) {
+  const previous = await getProcessedMessage(db, { accountId: account.id, messageId });
+
+  if (previous && previous.status !== "retrying") {
     return { kind: "already-processed" };
   }
+
+  const attempts = (previous?.attempts ?? 0) + 1;
 
   if (!isSenderAllowed(fromAddress, account.allowedSenders)) {
     await recordProcessedMessage(db, {
@@ -339,7 +358,10 @@ async function processMessage(
       throw new Error("Failed to download message source");
     }
 
-    const parsed = await simpleParser(source);
+    const parsed = await simpleParser(source).catch((err: unknown) => {
+      throw new UnreadableMessageError(err);
+    });
+    const leftBehind: string[] = [];
     const documentIds: string[] = [];
     const duplicates: { id: string; filename: string }[] = [];
     const rejected: string[] = [];
@@ -352,15 +374,13 @@ async function processMessage(
 
       const filename = attachment.filename ?? "attachment";
 
-      if (!matchesFilenameGlob(filename, account.filenameGlob)) {
-        continue;
-      }
-
-      if (!isUploadAllowed({ filename, mimeType: attachment.contentType })) {
-        continue;
-      }
-
-      if (attachment.content.byteLength === 0 || attachment.content.byteLength > MAX_UPLOAD_BYTES) {
+      if (
+        !matchesFilenameGlob(filename, account.filenameGlob) ||
+        !isUploadAllowed({ filename, mimeType: attachment.contentType }) ||
+        attachment.content.byteLength === 0 ||
+        attachment.content.byteLength > MAX_UPLOAD_BYTES
+      ) {
+        leftBehind.push(filename);
         continue;
       }
 
@@ -428,6 +448,16 @@ async function processMessage(
       notes.push("No eligible attachments");
     }
 
+    const postAction = resolvePostAction({
+      postAction: account.postAction,
+      inLibrary: documentIds.length + duplicates.length,
+      leftBehind: leftBehind.length + rejected.length + mismatched.length,
+    });
+
+    if (postAction !== account.postAction) {
+      notes.push("Kept in the mailbox: not every attachment was ingested");
+    }
+
     await recordProcessedMessage(db, {
       accountId: account.id,
       messageId,
@@ -437,8 +467,9 @@ async function processMessage(
       error: notes.length > 0 ? notes.join("; ") : null,
       // Duplicates come along so the log can link to the document that already holds those bytes.
       documentIds: [...documentIds, ...duplicates.map((duplicate) => duplicate.id)],
+      attempts,
     });
-    await applyPostAction(client, uid, account.postAction);
+    await applyPostAction(client, uid, postAction);
 
     return { kind: "processed", documents: documentIds.length };
   } catch (err) {
@@ -448,16 +479,19 @@ async function processMessage(
       { err, accountId: account.id, uid, messageId, fromAddress },
       "email message ingest failed",
     );
+    // The mail stays unseen either way, so a "retrying" one is found again by the next poll.
+    const status = resolveFailureStatus({ err, attempts });
     await recordProcessedMessage(db, {
       accountId: account.id,
       messageId,
       fromAddress,
       subject: envelope.subject,
-      status: "failed",
+      status,
       error: errorMessage(err),
+      attempts,
     });
 
-    return { kind: "failed" };
+    return { kind: status };
   }
 }
 

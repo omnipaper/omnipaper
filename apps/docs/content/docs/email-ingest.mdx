@@ -30,6 +30,12 @@ Only PDF, JPEG, PNG, WebP, TXT, and DOCX are ingested.
 
 After processing: **Mark as seen** (default), **Delete**, or **None**.
 
+**Delete** only removes a mail when every attachment made it into the library. If one was skipped (filename pattern, unsupported type, too large, password-protected PDF), or the mail had no attachment to ingest, the mail stays in the mailbox and is marked as seen instead.
+
+## Failures
+
+A mail that fails to ingest, for example because storage was unreachable, is tried again on the next polls, up to 3 attempts. After that it stays in the processed log as failed.
+
 Polling runs every 10 minutes. Use **Poll now** for an immediate run. Disable the account to pause without deleting config.
 
 ## Internal hosts
