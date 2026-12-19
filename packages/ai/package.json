@@ -6,6 +6,7 @@
   "exports": {
     "./model": "./src/model.ts",
     "./classify": "./src/classify.ts",
+    "./classify-catalog": "./src/classify-catalog.ts",
     "./test": "./src/test.ts",
     "./model-manifest": "./src/model-manifest.ts"
   },

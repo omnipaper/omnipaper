@@ -1,6 +1,4 @@
-import type { classifyDocument } from "@omnipaper/ai/classify";
-
-type ClassifyInput = Parameters<typeof classifyDocument>[0];
+import type { ClassifyInput } from "./types";
 
 // The part of the classifier input that comes from the organization's catalog. Shared by AI
 // assignment and the evaluation script, so an evaluation measures exactly what production sends.

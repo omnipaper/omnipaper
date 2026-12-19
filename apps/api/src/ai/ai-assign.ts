@@ -1,4 +1,5 @@
 import { classifyDocument } from "@omnipaper/ai/classify";
+import { buildClassifyCatalog } from "@omnipaper/ai/classify-catalog";
 import { db } from "@omnipaper/database/client";
 import { getDocumentFieldChanges, getLatestFieldSources } from "@omnipaper/database/field-changes";
 import {
@@ -31,7 +32,6 @@ import {
 } from "../lib/document-metadata";
 import { withAiRun } from "./ai-run";
 import { aiMayWrite, tagIdsRemovedByHuman } from "./ai-write-policy";
-import { buildClassifyCatalog } from "./classify-catalog";
 
 const RUN_STATUS = { submitted: "succeeded", rejected: "partial", none: "no_result" } as const;
 

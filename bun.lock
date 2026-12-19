@@ -259,6 +259,19 @@
         "typescript": "catalog:",
       },
     },
+    "tools/ai-eval": {
+      "name": "@omnipaper/ai-eval",
+      "version": "0.0.0",
+      "dependencies": {
+        "@omnipaper/ai": "workspace:*",
+        "@omnipaper/database": "workspace:*",
+        "@omnipaper/shared": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "tools/oxlint-plugin": {
       "name": "@omnipaper/oxlint-plugin",
       "version": "0.0.0",
@@ -559,6 +572,8 @@
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
 
     "@omnipaper/ai": ["@omnipaper/ai@workspace:packages/ai"],
+
+    "@omnipaper/ai-eval": ["@omnipaper/ai-eval@workspace:tools/ai-eval"],
 
     "@omnipaper/api": ["@omnipaper/api@workspace:apps/api"],
 

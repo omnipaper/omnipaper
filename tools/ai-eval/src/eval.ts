@@ -1,8 +1,10 @@
 // Measures how well the classifier matches metadata a person confirmed. Read-only: it writes
-// nothing to the database and prints no document titles or text. Usage: docs/ai-evaluation.md.
+// nothing to the database and prints no document titles or text. Lives under tools/ so it is not
+// part of the production image. Usage: docs/ai-evaluation.md.
 import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { classifyDocument } from "@omnipaper/ai/classify";
+import { buildClassifyCatalog } from "@omnipaper/ai/classify-catalog";
 import { db } from "@omnipaper/database/client";
 import { getDocumentFieldChanges, getLatestFieldSources } from "@omnipaper/database/field-changes";
 import { getOrgDocumentTypes } from "@omnipaper/database/queries/document-types";
@@ -14,7 +16,6 @@ import { getOrgStoragePaths } from "@omnipaper/database/queries/storage-paths";
 import { getOrgTags, getTagsByDocumentIds } from "@omnipaper/database/queries/tags";
 import { AI_MODEL_PROVIDERS, type AiModelProvider } from "@omnipaper/shared/ai-models";
 import { normalizeStoragePath } from "@omnipaper/shared/storage-paths";
-import { buildClassifyCatalog } from "./classify-catalog";
 import {
   confirmedTags,
   confirmedValue,
@@ -25,7 +26,7 @@ import {
   scoreField,
   scoreTags,
   summarize,
-} from "./eval/scoring";
+} from "./scoring";
 
 const PAGE_SIZE = 100;
 // How far back to look for confirmed documents before giving up on reaching --limit.

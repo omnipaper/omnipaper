@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "bun --watch --env-file=../../.env.local src/index.ts | pino-pretty",
     "start": "bun src/index.ts",
-    "ai:eval": "bun --env-file=../../.env.local src/ai/eval.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
