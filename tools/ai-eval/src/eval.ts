@@ -1,6 +1,6 @@
 // Measures how well the classifier matches metadata a person confirmed. Read-only: it writes
 // nothing to the database and prints no document titles or text. Lives under tools/ so it is not
-// part of the production image. Usage: docs/ai-evaluation.md.
+// part of the production image. Usage: tools/ai-eval/README.md.
 import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { classifyDocument } from "@omnipaper/ai/classify";
