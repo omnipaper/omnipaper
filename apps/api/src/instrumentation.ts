@@ -12,7 +12,7 @@ if (env.LANGFUSE_PUBLIC_KEY) {
     const tracing = startTracing({
       publicKey: env.LANGFUSE_PUBLIC_KEY,
       secretKey: env.LANGFUSE_SECRET_KEY,
-      baseUrl: env.LANGFUSE_URL,
+      baseUrl: env.LANGFUSE_BASE_URL,
     });
     shutdown = tracing.shutdown;
     serverLogger.info("tracing enabled");
