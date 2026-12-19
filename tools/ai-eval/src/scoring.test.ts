@@ -10,15 +10,17 @@ describe("scoreAnswer", () => {
 
     expect(scores).toEqual([
       { name: "documentType", value: 1 },
-      { name: "storagePath", value: 0 },
-      { name: "documentDate", value: 0 },
+      { name: "storagePath", value: 0, comment: "expected Company/Costs, got Home/Bills" },
+      { name: "documentDate", value: 0, comment: "expected 2026-11-30, got nothing" },
     ]);
   });
 
   test("leaves out fields the expected answer does not mention", () => {
     const scores = scoreAnswer({ documentType: "Invoice" }, { storagePath: "Home/Bills" });
 
-    expect(scores).toEqual([{ name: "documentType", value: 0 }]);
+    expect(scores).toEqual([
+      { name: "documentType", value: 0, comment: "expected Invoice, got nothing" },
+    ]);
   });
 
   test("counts an empty answer as right when the field should stay empty", () => {
@@ -30,7 +32,9 @@ describe("scoreAnswer", () => {
   test("counts a value as wrong when the field should stay empty", () => {
     const scores = scoreAnswer({ documentType: null }, { documentType: "Invoice" });
 
-    expect(scores).toEqual([{ name: "documentType", value: 0 }]);
+    expect(scores).toEqual([
+      { name: "documentType", value: 0, comment: "expected nothing, got Invoice" },
+    ]);
   });
 
   test("compares storage paths in their normalized form", () => {
@@ -46,15 +50,15 @@ describe("scoreAnswer", () => {
     const scores = scoreAnswer({ tags: ["hosting", "company"] }, { tags: ["Hosting", "taxes"] });
 
     expect(scores).toEqual([
-      { name: "tags_found", value: 0.5 },
-      { name: "tags_correct", value: 0.5 },
+      { name: "tags_found", value: 0.5, comment: "missed: company" },
+      { name: "tags_correct", value: 0.5, comment: "extra: taxes" },
     ]);
   });
 
   test("gives no tags_correct score when tags were expected and none proposed", () => {
     const scores = scoreAnswer({ tags: ["hosting"] }, { tags: [] });
 
-    expect(scores).toEqual([{ name: "tags_found", value: 0 }]);
+    expect(scores).toEqual([{ name: "tags_found", value: 0, comment: "missed: hosting" }]);
   });
 
   test("counts no tags as right when none were expected", () => {
@@ -63,7 +67,7 @@ describe("scoreAnswer", () => {
 
   test("counts any tag as wrong when none were expected", () => {
     expect(scoreAnswer({ tags: [] }, { tags: ["hosting"] })).toEqual([
-      { name: "tags_correct", value: 0 },
+      { name: "tags_correct", value: 0, comment: "extra: hosting" },
     ]);
   });
 
