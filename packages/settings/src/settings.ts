@@ -11,6 +11,25 @@ const TTL_MS = 30_000;
 
 type Entry = { value: string | null; at: number };
 
+const UNDECRYPTABLE_SETTING = "UndecryptableSettingError";
+
+// A secret saved under a different ENCRYPTION_KEY fails GCM authentication. Named so callers can
+// tell it apart from a database error and ask the admin to enter the secret again.
+function decryptStoredSecret(key: string, encoded: string): string {
+  try {
+    return decryptSecret(encoded);
+  } catch (cause) {
+    throw Object.assign(
+      new Error(`Setting "${key}" can't be decrypted with the current ENCRYPTION_KEY`, { cause }),
+      { name: UNDECRYPTABLE_SETTING },
+    );
+  }
+}
+
+export function isUndecryptableSettingError(error: unknown): boolean {
+  return error instanceof Error && error.name === UNDECRYPTABLE_SETTING;
+}
+
 const cache = new Map<string, Entry>();
 
 export async function getSetting(key: string): Promise<string | null> {
@@ -23,7 +42,7 @@ export async function getSetting(key: string): Promise<string | null> {
   const row = await getSettingRow(db, { key });
   // Absent keys are cached too: engine-dependent fields like region/endpoint are legitimately unset,
   // and without this they would miss on every read.
-  const value = row ? (row.encrypted ? decryptSecret(row.value) : row.value) : null;
+  const value = row ? (row.encrypted ? decryptStoredSecret(key, row.value) : row.value) : null;
 
   cache.set(key, { value, at: Date.now() });
 
