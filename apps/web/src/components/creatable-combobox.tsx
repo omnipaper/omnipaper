@@ -1,9 +1,8 @@
-import { Input } from "@omnipaper/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@omnipaper/ui/components/popover";
 import { cn } from "@omnipaper/ui/lib/utils";
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { EMPTY_LABEL } from "@/lib/format";
+import { PickerList } from "@/components/picker-list";
 
 export type ComboboxItem = { id: string; label: string };
 
@@ -46,7 +45,7 @@ export function CreatableCombobox({
   createLabel = (input) => `Create “${input}”`,
   pending = false,
   allowClear = true,
-  clearLabel = EMPTY_LABEL,
+  clearLabel = "None",
   itemClassName,
   triggerId,
   "aria-label": ariaLabel,
@@ -89,7 +88,7 @@ export function CreatableCombobox({
           type="button"
           id={triggerId}
           aria-label={ariaLabel}
-          className="flex h-8 w-full items-center justify-between gap-1.5 rounded-2xl border border-transparent bg-input/50 px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-8 w-full items-center justify-between gap-1.5 rounded-md border border-transparent bg-transparent px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span className={cn("truncate", selected ? itemClassName : "text-muted-foreground")}>
             {selected ? selected.label : placeholder}
@@ -97,35 +96,31 @@ export function CreatableCombobox({
           <ChevronsUpDownIcon className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-48 p-0">
-        <div className="p-1">
-          <Input
-            autoFocus
-            placeholder={searchPlaceholder}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && showCreate) {
-                e.preventDefault();
-                create();
-              }
-            }}
-          />
-        </div>
-        <div className="max-h-56 overflow-y-auto p-1">
-          {allowClear ? (
+      <PopoverContent
+        align="start"
+        className="w-[var(--radix-popover-trigger-width)] min-w-56 rounded-xl p-0 ring-border"
+      >
+        <PickerList
+          placeholder={searchPlaceholder}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && showCreate) {
+              e.preventDefault();
+              create();
+            }
+          }}
+        >
+          {allowClear && !query ? (
             <button
               type="button"
               onClick={() => pick(null)}
               disabled={pending}
-              className="relative flex w-full min-h-7 items-center gap-2 rounded-xl px-2 py-1 text-left text-sm hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
+              aria-pressed={value === null}
+              className="picker-option"
             >
               <span className="flex-1 truncate text-muted-foreground">{clearLabel}</span>
-              {value === null ? (
-                <span className="pointer-events-none absolute right-2 flex items-center justify-center">
-                  <CheckIcon className="size-3.5" />
-                </span>
-              ) : null}
+              {value === null ? <CheckIcon className="size-3.5 shrink-0 text-primary" /> : null}
             </button>
           ) : null}
 
@@ -135,24 +130,16 @@ export function CreatableCombobox({
               type="button"
               onClick={() => pick(item.id)}
               disabled={pending}
-              className="relative flex w-full min-h-7 items-center gap-2 rounded-xl px-2 py-1 text-left text-sm hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
+              aria-pressed={item.id === value}
+              className="picker-option"
             >
               <span className={cn("flex-1 truncate", itemClassName)}>{item.label}</span>
-              {item.id === value ? (
-                <span className="pointer-events-none absolute right-2 flex items-center justify-center">
-                  <CheckIcon className="size-3.5" />
-                </span>
-              ) : null}
+              {item.id === value ? <CheckIcon className="size-3.5 shrink-0 text-primary" /> : null}
             </button>
           ))}
 
           {showCreate ? (
-            <button
-              type="button"
-              onClick={create}
-              disabled={pending}
-              className="relative flex w-full min-h-7 items-center gap-2 rounded-xl px-2 py-1 text-left text-sm hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
-            >
+            <button type="button" onClick={create} disabled={pending} className="picker-option">
               <PlusIcon className="size-3.5 shrink-0" />
               <span className="flex-1 truncate">{createLabel(query)}</span>
             </button>
@@ -161,7 +148,7 @@ export function CreatableCombobox({
           {filtered.length === 0 && !showCreate ? (
             <p className="px-2 py-1.5 text-muted-foreground text-xs">{emptyLabel}</p>
           ) : null}
-        </div>
+        </PickerList>
       </PopoverContent>
     </Popover>
   );

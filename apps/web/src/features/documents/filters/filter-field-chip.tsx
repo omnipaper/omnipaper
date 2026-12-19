@@ -2,7 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@omnipaper/ui/component
 import { cn } from "@omnipaper/ui/lib/utils";
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useState } from "react";
-import { summarizeFilterValue } from "./active-filter-chip";
+import { FilterSummary } from "./active-filter-chip";
 import { DateFilterPicker } from "./date-filter-picker";
 import { FilterValueList } from "./filter-value-list";
 import type { FilterFieldDef, FilterValue } from "./types";
@@ -49,17 +49,20 @@ export function FilterFieldChip({
           >
             <Icon className="size-3.5 text-muted-foreground max-sm:hidden" />
             <span className="text-muted-foreground">{field.label}</span>
-            {active ? (
-              <span className="truncate font-medium">{summarizeFilterValue(field, value)}</span>
-            ) : null}
+            {active ? <FilterSummary field={field} value={value} /> : null}
             <ChevronDownIcon className="size-3 text-muted-foreground" />
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-56 p-0">
+        <PopoverContent align="start" className="w-60 rounded-xl p-0 ring-border">
           {field.picker.kind === "dateRange" ? (
             <DateFilterPicker value={value} onChange={onChange} />
           ) : (
-            <FilterValueList options={field.picker.options} selected={selected} onToggle={toggle} />
+            <FilterValueList
+              isTags={field.key === "tags"}
+              options={field.picker.options}
+              selected={selected}
+              onToggle={toggle}
+            />
           )}
         </PopoverContent>
       </Popover>

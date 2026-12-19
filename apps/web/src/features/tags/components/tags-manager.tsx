@@ -31,6 +31,7 @@ import { DescribeMissingButton } from "@/components/settings/describe-missing-bu
 import { RowActions, TableEmptyRow } from "@/components/settings/settings-table";
 import { AiAssignMaster } from "@/features/ai-assign/components/ai-assign-master";
 import { aiAssignQuery } from "@/features/ai-assign/queries/ai-assign";
+import { TagChip } from "@/features/tags/components/tag-chip";
 import {
   describeTag,
   type OrgTag,
@@ -110,10 +111,7 @@ export function TagsManager({ orgId }: { orgId: string }) {
     body = filtered.map((tag) => (
       <TableRow key={tag.id}>
         <TableCell>
-          <div className="flex items-center gap-2">
-            <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: tag.color }} />
-            <span className="font-medium">{tag.name}</span>
-          </div>
+          <TagChip color={tag.color} name={tag.name} />
         </TableCell>
         <TableCell className="text-muted-foreground">
           <span className="line-clamp-1">{tag.description || "—"}</span>

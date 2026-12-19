@@ -13,6 +13,7 @@ import {
 } from "@omnipaper/ui/components/dropdown-menu";
 import { cn } from "@omnipaper/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
+import { TagChip } from "@/features/tags/components/tag-chip";
 import { pillControl } from "@/lib/pill";
 import { DateFilterPicker } from "./date-filter-picker";
 import type { FilterFieldDef, FilterState, FilterValue } from "./types";
@@ -52,7 +53,7 @@ export function AddFilterMenu({
           Filter
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-56 rounded-xl">
         {[...groups.entries()].map(([group, groupFields], index) => (
           <DropdownMenuGroup key={group}>
             {index > 0 ? <DropdownMenuSeparator /> : null}
@@ -62,13 +63,15 @@ export function AddFilterMenu({
               const selected = selectedFor(field);
               return (
                 <DropdownMenuSub key={field.key}>
-                  <DropdownMenuSubTrigger>
+                  <DropdownMenuSubTrigger className="rounded-md text-[13px]">
                     <Icon className="text-muted-foreground" />
-                    {field.label}
+                    <span className="truncate">{field.label}</span>
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent
                     className={
-                      field.picker.kind === "dateRange" ? "w-48" : "max-h-72 w-48 overflow-y-auto"
+                      field.picker.kind === "dateRange"
+                        ? "w-56 rounded-xl"
+                        : "max-h-72 w-56 overflow-y-auto rounded-xl"
                     }
                   >
                     {field.picker.kind === "dateRange" ? (
@@ -82,17 +85,25 @@ export function AddFilterMenu({
                       field.picker.options.map((opt) => (
                         <DropdownMenuCheckboxItem
                           key={opt.value}
+                          className="rounded-md text-[13px] data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary"
                           checked={selected.has(opt.value)}
                           onCheckedChange={() => toggle(field, opt.value)}
                           onSelect={(e) => e.preventDefault()}
                         >
-                          {opt.color ? (
-                            <span
-                              className="size-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: opt.color }}
-                            />
-                          ) : null}
-                          <span className="truncate">{opt.label}</span>
+                          {field.key === "tags" && opt.color ? (
+                            <TagChip name={opt.label} color={opt.color} className="shrink" />
+                          ) : (
+                            <>
+                              {" "}
+                              {opt.color ? (
+                                <span
+                                  className="size-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: opt.color }}
+                                />
+                              ) : null}
+                              <span className="truncate">{opt.label}</span>
+                            </>
+                          )}{" "}
                         </DropdownMenuCheckboxItem>
                       ))
                     )}

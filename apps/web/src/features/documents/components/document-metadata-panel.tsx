@@ -9,13 +9,10 @@ import {
   orgDocumentTypesQuery,
   useCreateDocumentType,
 } from "@/features/document-types/queries/document-types";
-import { InlineSuggestion } from "@/features/documents/components/inline-suggestion";
-import { TagSuggestions } from "@/features/documents/components/tag-suggestions";
 import {
   type DocumentDetail,
   useUpdateDocumentMetadata,
 } from "@/features/documents/queries/documents";
-import { documentSuggestionsQuery } from "@/features/documents/queries/suggestions";
 import { useOrgMember } from "@/features/organization/queries/organization";
 import {
   orgStoragePathsQuery,
@@ -26,6 +23,7 @@ import { TagPicker } from "@/features/tags/components/tag-picker";
 type Props = Pick<DocumentDetail, "documentDate" | "documentType" | "storagePath" | "tags"> & {
   orgId: string;
   documentId: string;
+  suggestions: ReadonlyMap<string, React.ReactNode>;
 };
 
 export function DocumentMetadataPanel({
@@ -35,6 +33,7 @@ export function DocumentMetadataPanel({
   documentType,
   storagePath,
   tags,
+  suggestions,
 }: Props) {
   const member = useOrgMember(orgId);
   const canManageTaxonomy = canManageOrg(member?.role);
@@ -44,33 +43,12 @@ export function DocumentMetadataPanel({
   const types = typesData?.documentTypes ?? [];
   const paths = pathsData?.storagePaths ?? [];
 
+  const showType = !documentType && suggestions.has("documentType");
+  const showPath = !storagePath && suggestions.has("storagePath");
   const patch = useUpdateDocumentMetadata(orgId, documentId);
 
   const createType = useCreateDocumentType(orgId);
   const createPath = useCreateStoragePath(orgId);
-
-  const { data: suggestionsData } = useQuery(documentSuggestionsQuery({ orgId, documentId }));
-  const suggestions = suggestionsData?.suggestions ?? [];
-
-  function getSuggestionLabel(suggestion: (typeof suggestions)[number]): string {
-    const value = suggestion.suggestedValue;
-    if (suggestion.field === "documentType" && "id" in value) {
-      return types.find((t) => t.id === value.id)?.name ?? "unknown";
-    }
-    if (suggestion.field === "storagePath" && "id" in value) {
-      return paths.find((p) => p.id === value.id)?.path ?? "unknown";
-    }
-    // title, documentDate, and a proposed storage path that doesn't exist yet
-    if ("value" in value) {
-      return value.value;
-    }
-    return suggestion.field;
-  }
-
-  const dateSuggestion = suggestions.find((s) => s.field === "documentDate");
-  const typeSuggestion = suggestions.find((s) => s.field === "documentType");
-  const pathSuggestion = suggestions.find((s) => s.field === "storagePath");
-  const tagsSuggestion = suggestions.find((s) => s.field === "tags");
 
   return (
     <div className="flex flex-col gap-1">
@@ -80,16 +58,6 @@ export function DocumentMetadataPanel({
             <CalendarDaysIcon className="size-4" />
             Date
           </Label>
-          {dateSuggestion && (
-            <InlineSuggestion
-              orgId={orgId}
-              documentId={documentId}
-              suggestionId={dateSuggestion.id}
-              label={getSuggestionLabel(dateSuggestion)}
-              fieldLabel="Document date"
-              current={documentDate}
-            />
-          )}
         </div>
         <Input
           id="doc-date"
@@ -108,25 +76,23 @@ export function DocumentMetadataPanel({
             }
           }}
         />
+        {suggestions.get("documentDate")}
       </div>
 
-      <div className="metadata-row">
+      <div
+        className={
+          showType
+            ? "metadata-row grid-cols-[31%_minmax(0,1fr)_2rem]! [&>button>span]:hidden"
+            : "metadata-row"
+        }
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           <Label htmlFor="doc-type" className="text-[13px] text-muted-foreground">
             <ShapesIcon className="size-4" />
             Type
           </Label>
-          {typeSuggestion && (
-            <InlineSuggestion
-              orgId={orgId}
-              documentId={documentId}
-              suggestionId={typeSuggestion.id}
-              label={getSuggestionLabel(typeSuggestion)}
-              fieldLabel="Document type"
-              current={documentType?.name ?? null}
-            />
-          )}
         </div>
+        {showType && suggestions.get("documentType")}
         <CreatableCombobox
           triggerId="doc-type"
           aria-label="Document type"
@@ -155,26 +121,23 @@ export function DocumentMetadataPanel({
           }
           pending={createType.isPending}
         />
+        {!showType && suggestions.get("documentType")}
       </div>
 
-      <div className="metadata-row">
+      <div
+        className={
+          showPath
+            ? "metadata-row grid-cols-[31%_minmax(0,1fr)_2rem]! [&>button>span]:hidden"
+            : "metadata-row"
+        }
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           <Label htmlFor="doc-path" className="text-[13px] text-muted-foreground">
             <FolderIcon className="size-4" />
             Folder
           </Label>
-          {pathSuggestion && (
-            <InlineSuggestion
-              orgId={orgId}
-              documentId={documentId}
-              suggestionId={pathSuggestion.id}
-              label={getSuggestionLabel(pathSuggestion)}
-              fieldLabel="Storage path"
-              isNew={"value" in pathSuggestion.suggestedValue}
-              current={storagePath?.path ?? null}
-            />
-          )}
         </div>
+        {showPath && suggestions.get("storagePath")}
         <CreatableCombobox
           triggerId="doc-path"
           aria-label="Storage path"
@@ -204,24 +167,19 @@ export function DocumentMetadataPanel({
           validateCreate={isValidStoragePath}
           pending={createPath.isPending}
         />
+        {!showPath && suggestions.get("storagePath")}
       </div>
 
-      <div className="mt-3 flex flex-col gap-3 border-t pt-5">
-        <div className="flex items-center justify-between gap-1.5">
-          <Label className="text-[13px] text-muted-foreground">
+      <div className="metadata-row">
+        <div className="flex min-h-9 flex-wrap items-center gap-1.5 self-start">
+          <Label htmlFor="doc-add-tag" className="text-[13px] text-muted-foreground">
             <TagsIcon className="size-4" />
             Tags
           </Label>
-          {tagsSuggestion && (
-            <TagSuggestions
-              orgId={orgId}
-              documentId={documentId}
-              suggestion={tagsSuggestion}
-              tags={tags}
-            />
-          )}
         </div>
-        <TagPicker orgId={orgId} documentId={documentId} tags={tags} />
+        <TagPicker orgId={orgId} documentId={documentId} tags={tags}>
+          {suggestions.get("tags")}
+        </TagPicker>
       </div>
     </div>
   );

@@ -56,7 +56,7 @@ export function DateFilterPicker({
             onClick={() =>
               onChange({ kind: "dateRange", gte: presetGte(preset.unit, preset.amount) })
             }
-            className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent"
+            className="picker-option"
           >
             {preset.label}
           </button>

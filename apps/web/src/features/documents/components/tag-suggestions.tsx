@@ -1,41 +1,21 @@
-import { Button } from "@omnipaper/ui/components/button";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@omnipaper/ui/components/hover-card";
-import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, PlusIcon, SparklesIcon, XIcon } from "lucide-react";
+import { PlusIcon, XIcon, CheckCheckIcon } from "lucide-react";
 import { type DocumentTag, useSetDocumentTags } from "@/features/documents/queries/documents";
 import {
   type DocumentSuggestion,
   useAcceptSuggestion,
   useDismissSuggestion,
 } from "@/features/documents/queries/suggestions";
-import { type OrgTag, orgTagsQuery, useCreateTag } from "@/features/tags/queries/tags";
+import { TagChip } from "@/features/tags/components/tag-chip";
+import { type OrgTag, useCreateTag } from "@/features/tags/queries/tags";
 
-// AI tag suggestions are a set, so the user picks tags one at a time through the normal add-tag
-// path. The server retires the suggestion on that edit; only the explicit button dismisses it.
-// Renders the "Suggestions" pill for the label row itself, so nothing shows once every suggested
-// tag is already on the document.
-export function TagSuggestions({
-  orgId,
-  documentId,
-  suggestion,
-  tags,
-}: {
-  orgId: string;
-  documentId: string;
-  suggestion: DocumentSuggestion;
-  tags: DocumentTag[];
-}) {
-  const { data: orgTagsData } = useQuery(orgTagsQuery({ orgId }));
-  const orgTags = orgTagsData?.tags ?? [];
-
-  const setTags = useSetDocumentTags(orgId, documentId);
-  const createTag = useCreateTag(orgId);
-  const accept = useAcceptSuggestion(orgId, documentId);
-  const dismiss = useDismissSuggestion(orgId, documentId);
-
+export function suggestedTags(
+  suggestion: DocumentSuggestion,
+  tags: DocumentTag[],
+  orgTags: OrgTag[],
+) {
   const value = suggestion.suggestedValue;
   if (!("existingIds" in value)) {
-    return null;
+    return [];
   }
 
   const attachedIds = new Set(tags.map((t) => t.id));
@@ -47,104 +27,83 @@ export function TagSuggestions({
     .filter((t): t is OrgTag => t !== undefined && !attachedIds.has(t.id));
   const newNames = value.newNames.filter((n) => !attachedNames.has(n.toLowerCase()));
 
-  const remaining = existing.length + newNames.length;
-  if (remaining === 0) {
-    return null;
-  }
+  return [
+    ...existing.map((tag) => ({ name: tag.name, tag })),
+    ...newNames.map((name) => ({ name, tag: null })),
+  ];
+}
+export function TagSuggestions({
+  orgId,
+  documentId,
+  suggestion,
+  options,
+  tags,
+}: {
+  orgId: string;
+  documentId: string;
+  suggestion: DocumentSuggestion;
+  tags: DocumentTag[];
+  options: ReturnType<typeof suggestedTags>;
+}) {
+  const setTags = useSetDocumentTags(orgId, documentId);
+  const createTag = useCreateTag(orgId);
+  const accept = useAcceptSuggestion(orgId, documentId);
+  const dismiss = useDismissSuggestion(orgId, documentId);
 
-  const addExisting = (tag: OrgTag) => {
+  const remaining = options.length;
+  // The server retires the suggestion on edit. Only an explicit dismissal sends a dismiss request.
+  const addTag = (tag: DocumentTag) => {
     setTags.mutate([...tags, { id: tag.id, name: tag.name, color: tag.color }]);
   };
 
-  const addNew = (name: string) => {
-    createTag.mutate(name, {
-      onSuccess: ({ tag }) =>
-        setTags.mutate([...tags, { id: tag.id, name: tag.name, color: tag.color }]),
-    });
-  };
-
+  const pending = setTags.isPending || createTag.isPending || accept.isPending || dismiss.isPending;
   return (
-    <HoverCard openDelay={100} closeDelay={150}>
-      <HoverCardTrigger asChild>
+    <>
+      {options.map(({ name, tag }) => (
+        <button
+          key={tag?.id ?? `new-${name}`}
+          type="button"
+          disabled={pending}
+          aria-label={tag ? `Add ${name}` : `Create and add ${name}`}
+          onClick={() => {
+            if (tag) addTag(tag);
+            else createTag.mutate(name, { onSuccess: ({ tag }) => addTag(tag) });
+          }}
+          title={tag ? `Add ${name}` : `Create and add ${name}`}
+          className="inline-flex max-w-full items-center gap-1 rounded-md text-xs text-muted-foreground hover:text-primary disabled:opacity-50"
+        >
+          <PlusIcon aria-hidden="true" className="size-3 shrink-0" />
+          {tag ? (
+            <TagChip name={name} color={tag.color} className="shrink" />
+          ) : (
+            <span className="truncate underline decoration-dotted underline-offset-4">{name}</span>
+          )}
+        </button>
+      ))}
+      <span className="inline-flex text-muted-foreground">
+        {remaining > 1 && (
+          <button
+            type="button"
+            className="grid size-6 place-items-center hover:text-primary"
+            disabled={pending}
+            title="Add all suggested tags"
+            aria-label="Add all suggested tags"
+            onClick={() => accept.mutate(suggestion.id)}
+          >
+            <CheckCheckIcon className="size-3.5" />
+          </button>
+        )}
         <button
           type="button"
-          aria-label="Suggested tags"
-          className="-my-0.5 inline-flex h-6 items-center gap-1 rounded-2xl bg-primary/10 px-2 font-medium text-primary text-xs transition-colors hover:bg-primary/20"
+          className="grid size-6 place-items-center hover:text-foreground"
+          disabled={pending}
+          title="Dismiss suggested tags"
+          aria-label="Dismiss suggested tags"
+          onClick={() => dismiss.mutate(suggestion.id)}
         >
-          <SparklesIcon className="size-3.5" />
-          Suggestions
+          <XIcon className="size-3.5" />
         </button>
-      </HoverCardTrigger>
-      <HoverCardContent align="end" className="w-60 gap-2 rounded-2xl p-2.5">
-        <div className="flex flex-col gap-1">
-          {existing.map((tag) => (
-            <div
-              key={tag.id}
-              className="flex items-center gap-1.5 rounded-2xl bg-input/50 py-1 pr-1 pl-2.5"
-            >
-              <span
-                className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: tag.color }}
-              />
-              <span className="min-w-0 flex-1 truncate font-medium text-sm leading-tight">
-                {tag.name}
-              </span>
-              <button
-                type="button"
-                onClick={() => addExisting(tag)}
-                aria-label={`Add ${tag.name}`}
-                title="Add this tag only"
-                className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-              >
-                <PlusIcon className="size-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          ))}
-          {newNames.map((name) => (
-            <div
-              key={name}
-              className="flex items-center gap-1.5 rounded-2xl bg-input/50 py-1 pr-1 pl-2.5"
-            >
-              <span className="min-w-0 flex-1 truncate font-medium text-sm leading-tight">
-                {name}
-                <span className="ml-1.5 rounded-full bg-primary/15 px-1.5 py-px align-middle font-medium text-[10px] text-primary uppercase">
-                  new
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={() => addNew(name)}
-                aria-label={`Create and add ${name}`}
-                title="Create and add this tag only"
-                className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-              >
-                <PlusIcon className="size-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-1">
-          <Button
-            size="xs"
-            className="flex-1"
-            onClick={() => accept.mutate(suggestion.id)}
-            disabled={accept.isPending}
-          >
-            <CheckIcon />
-            Apply
-          </Button>
-          <Button
-            size="xs"
-            variant="outline"
-            className="flex-1"
-            onClick={() => dismiss.mutate(suggestion.id)}
-            disabled={dismiss.isPending}
-          >
-            <XIcon />
-            Reject
-          </Button>
-        </div>
-      </HoverCardContent>
-    </HoverCard>
+      </span>
+    </>
   );
 }

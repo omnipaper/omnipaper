@@ -1,8 +1,8 @@
-import { Input } from "@omnipaper/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@omnipaper/ui/components/popover";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Plus } from "lucide-react";
 import { useState } from "react";
+import { PickerList } from "@/components/picker-list";
 import { type DocumentTag, useSetDocumentTags } from "@/features/documents/queries/documents";
 import { TagChip } from "@/features/tags/components/tag-chip";
 import { orgTagsQuery, useCreateTag } from "@/features/tags/queries/tags";
@@ -12,9 +12,10 @@ type TagPickerProps = {
   documentId: string;
   // The document's currently attached tags (server truth, from the detail query).
   tags: DocumentTag[];
+  children?: React.ReactNode;
 };
 
-export function TagPicker({ orgId, documentId, tags = [] }: TagPickerProps) {
+export function TagPicker({ orgId, documentId, tags = [], children }: TagPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -60,11 +61,12 @@ export function TagPicker({ orgId, documentId, tags = [] }: TagPickerProps) {
   const canCreate = query.length > 0 && !orgTags.some((t) => t.name.toLowerCase() === query);
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5 px-2 py-1">
       {tags.map((tag) => (
         <TagChip key={tag.id} name={tag.name} color={tag.color} onRemove={() => remove(tag.id)} />
       ))}
 
+      {children}
       <Popover
         open={open}
         onOpenChange={(next) => {
@@ -76,6 +78,7 @@ export function TagPicker({ orgId, documentId, tags = [] }: TagPickerProps) {
       >
         <PopoverTrigger asChild>
           <button
+            id="doc-add-tag"
             type="button"
             className="flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-primary hover:bg-primary/5"
           >
@@ -83,37 +86,30 @@ export function TagPicker({ orgId, documentId, tags = [] }: TagPickerProps) {
             Add tag
           </button>
         </PopoverTrigger>
-        <PopoverContent className="p-0">
-          <div className="p-1">
-            <Input
-              autoFocus
-              placeholder="Search or create…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                // Guard only against a double create-submit; tag toggles are optimistic and safe.
-                if (e.key === "Enter" && canCreate && !creating) {
-                  e.preventDefault();
-                  createAndAttach(search.trim());
-                }
-              }}
-            />
-          </div>
-          <div className="max-h-56 overflow-y-auto p-1">
+        <PopoverContent className="w-64 rounded-xl p-0 ring-border">
+          <PickerList
+            placeholder="Search or create…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              // Guard only against a double create-submit; tag toggles are optimistic and safe.
+              if (e.key === "Enter" && canCreate && !creating) {
+                e.preventDefault();
+                createAndAttach(search.trim());
+              }
+            }}
+          >
             {filtered.map((tag) => (
               <button
                 key={tag.id}
                 type="button"
                 onClick={() => toggle(tag)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent"
+                aria-pressed={selectedIds.has(tag.id)}
+                className="picker-option"
               >
-                <span
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: tag.color }}
-                />
-                <span className="flex-1 truncate">{tag.name}</span>
+                <TagChip name={tag.name} color={tag.color} className="mr-auto shrink" />
                 {selectedIds.has(tag.id) ? (
-                  <Check className="size-3.5 text-muted-foreground" />
+                  <Check className="size-3.5 shrink-0 text-primary" />
                 ) : null}
               </button>
             ))}
@@ -123,7 +119,7 @@ export function TagPicker({ orgId, documentId, tags = [] }: TagPickerProps) {
                 type="button"
                 onClick={() => createAndAttach(search.trim())}
                 disabled={creating}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+                className="picker-option"
               >
                 <Plus className="size-3.5" />
                 Create “{search.trim()}”
@@ -133,7 +129,7 @@ export function TagPicker({ orgId, documentId, tags = [] }: TagPickerProps) {
             {filtered.length === 0 && !canCreate ? (
               <p className="px-2 py-1.5 text-xs text-muted-foreground">No matching tags.</p>
             ) : null}
-          </div>
+          </PickerList>
         </PopoverContent>
       </Popover>
     </div>
