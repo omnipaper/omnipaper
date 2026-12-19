@@ -84,7 +84,11 @@
       }
     },
     {
-      "files": ["apps/api/src/ai/dev.ts", "tools/ai-eval/src/eval.ts"],
+      "files": [
+        "apps/api/src/ai/dev.ts",
+        "tools/ai-eval/src/eval.ts",
+        "tools/ai-eval/src/upload.ts"
+      ],
       "rules": {
         "eslint/no-console": "off"
       }

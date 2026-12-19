@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "eval": "bun --env-file=../../.env.local src/eval.ts",
+    "upload": "bun --env-file=../../.env.local src/upload.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@langfuse/client": "6.2.0",
     "@omnipaper/ai": "workspace:*",
+    "@omnipaper/database": "workspace:*",
+    "@omnipaper/env": "workspace:*",
     "@omnipaper/shared": "workspace:*",
     "@omnipaper/tracing": "workspace:*",
     "zod": "catalog:"

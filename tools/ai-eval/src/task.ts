@@ -1,5 +1,4 @@
 import { classifyDocument } from "@omnipaper/ai/classify";
-import { buildClassifyCatalog } from "@omnipaper/ai/classify-catalog";
 import type { AiModelProvider } from "@omnipaper/shared/ai-models";
 import { z } from "zod";
 import type { Answer } from "./scoring";
@@ -11,12 +10,26 @@ const FIELDS = {
   documentDate: { mode: "apply" },
 } as const;
 
+const description = z.string().nullable();
+
+// A hand-written item may give just the name; an uploaded one carries the description too.
 const inputSchema = z.object({
   documentText: z.string(),
   catalog: z.object({
-    documentTypes: z.array(z.string()),
-    storagePaths: z.array(z.string()),
+    documentTypes: z.array(
+      z.union([
+        z.string().transform((name) => ({ name, description: null })),
+        z.object({ name: z.string(), description }),
+      ]),
+    ),
+    storagePaths: z.array(
+      z.union([
+        z.string().transform((path) => ({ path, description: null })),
+        z.object({ path: z.string(), description }),
+      ]),
+    ),
     tags: z.array(z.string()),
+    reservedTagNames: z.array(z.string()).default([]),
   }),
 });
 
@@ -38,11 +51,13 @@ export async function classifyItem(rawInput: unknown, model: Model): Promise<Ans
     ...model,
     fields: FIELDS,
     ocrText: documentText,
-    ...buildClassifyCatalog({
-      types: catalog.documentTypes.map((name) => ({ name, description: null, aiEligible: true })),
-      paths: catalog.storagePaths.map((path) => ({ path, description: null, aiEligible: true })),
-      tags: catalog.tags.map((name) => ({ name, aiEligible: true })),
-    }),
+    reservedTagNames: catalog.reservedTagNames,
+    candidates: {
+      documentTypes: catalog.documentTypes,
+      storagePaths: catalog.storagePaths,
+      tags: catalog.tags.map((name) => ({ name })),
+      customFields: [],
+    },
   });
 
   return {

@@ -4,10 +4,10 @@ import { Pool } from "pg";
 import * as authSchema from "./auth-schema";
 import * as schema from "./schema";
 
-const pool = new Pool({
-  connectionString: env.DATABASE_URL,
-});
+export function createDatabase(connectionString: string) {
+  return drizzle(new Pool({ connectionString }), { schema: { ...schema, ...authSchema } });
+}
 
-export const db = drizzle(pool, { schema: { ...schema, ...authSchema } });
+export const db = createDatabase(env.DATABASE_URL);
 
 export type Database = typeof db;
