@@ -51,7 +51,7 @@ export const env = createEnv({
     DEMO_ADMIN_PASSWORD: z.string().optional(),
     LANGFUSE_SECRET_KEY: z.string().optional(),
     LANGFUSE_PUBLIC_KEY: z.string().optional(),
-    LANGFUSE_URL: z.string().optional(),
+    LANGFUSE_BASE_URL: z.string().optional(),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,
