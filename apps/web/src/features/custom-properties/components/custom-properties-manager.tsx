@@ -37,21 +37,32 @@ import {
   TableHeader,
   TableRow,
 } from "@omnipaper/ui/components/table";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2Icon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
+import {
+  AiDescriptionField,
+  DESCRIPTION_SUGGESTION_DELAY_MS,
+  DESCRIPTION_SUGGESTION_MIN_NAME,
+} from "@/components/settings/ai-description-field";
+import { DescribeMissingButton } from "@/components/settings/describe-missing-button";
 import { RowActions, TableEmptyRow } from "@/components/settings/settings-table";
 import { AiAssignWorkflowLink } from "@/features/ai-assign/components/ai-assign-workflow-link";
 import { aiAssignQuery, useSetAiAssignField } from "@/features/ai-assign/queries/ai-assign";
 import {
+  customPropertyKeys,
+  describeProperty,
   orgPropertyDefinitionsQuery,
   type PropertyDefinition,
+  propertyDescriptionQuery,
+  savePropertyDescription,
   useAddPropertyOption,
   useDeletePropertyDefinition,
   useDeletePropertyOption,
   useUpsertPropertyDefinition,
 } from "@/features/custom-properties/queries/custom-properties";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 const DEFAULT_COLOR = "#94a3b8";
 
@@ -75,6 +86,7 @@ const COLUMN_COUNT = 6;
 export function CustomPropertiesManager({ orgId }: { orgId: string }) {
   const { data, isPending, isError } = useQuery(orgPropertyDefinitionsQuery({ orgId }));
   const deleteDefinition = useDeletePropertyDefinition(orgId);
+  const queryClient = useQueryClient();
   const { data: aiAssign } = useQuery(aiAssignQuery({ orgId }));
   const setAiField = useSetAiAssignField(orgId);
   const aiDefinitionIds = aiAssign?.customFields.map((e) => e.definitionId) ?? [];
@@ -94,6 +106,11 @@ export function CustomPropertiesManager({ orgId }: { orgId: string }) {
   }
 
   const definitions = data?.definitions ?? [];
+  const propertyDescribeInput = (item: { id: string; label: string }) => ({
+    id: item.id,
+    name: item.label,
+    type: definitions.find((d) => d.id === item.id)?.type ?? ("text" as const),
+  });
   const query = search.trim().toLowerCase();
   const filtered = query
     ? definitions.filter((definition) => definition.name.toLowerCase().includes(query))
@@ -183,6 +200,20 @@ export function CustomPropertiesManager({ orgId }: { orgId: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <AiAssignWorkflowLink orgId={orgId} variant="button" />
+          <DescribeMissingButton
+            noun="properties"
+            items={definitions
+              .filter((d) => !d.description)
+              .map((d) => ({ id: d.id, label: d.name }))}
+            describe={(item) => describeProperty(orgId, propertyDescribeInput(item))}
+            descriptionKey={(item) =>
+              propertyDescriptionQuery({ orgId, ...propertyDescribeInput(item) }).queryKey
+            }
+            save={(item, description) => savePropertyDescription(orgId, item.id, description)}
+            onSaved={() =>
+              queryClient.invalidateQueries({ queryKey: customPropertyKeys.lists(orgId) })
+            }
+          />
           <Button onClick={openCreate}>
             <PlusIcon />
             New property
@@ -246,6 +277,11 @@ function PropertyDialogBody({
   const [draftOptions, setDraftOptions] = useState<{ label: string; color: string }[]>([]);
 
   const upsert = useUpsertPropertyDefinition(orgId);
+  const debouncedName = useDebouncedValue(name.trim(), DESCRIPTION_SUGGESTION_DELAY_MS);
+  const suggestion = useQuery({
+    ...propertyDescriptionQuery({ orgId, id: editing?.id, name: debouncedName, type }),
+    enabled: debouncedName.length >= DESCRIPTION_SUGGESTION_MIN_NAME && description === "",
+  });
   // Option hooks only fire in edit mode (create collects draftOptions locally), so binding them to
   // the editing id — empty otherwise — is safe.
   const addOption = useAddPropertyOption(orgId, editing?.id ?? "");
@@ -342,11 +378,12 @@ function PropertyDialogBody({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="property-description">Description (optional)</Label>
-          <Input
+          <AiDescriptionField
             id="property-description"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={500}
+            onChange={setDescription}
+            suggestion={suggestion.data}
+            isSuggesting={suggestion.isFetching}
           />
         </div>
 

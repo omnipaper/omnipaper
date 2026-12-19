@@ -9,6 +9,7 @@ export const documentTypeKeys = {
   root: ["document-types"] as const,
   all: (orgId: string) => [...documentTypeKeys.root, orgId] as const,
   lists: (orgId: string) => [...documentTypeKeys.all(orgId), "list"] as const,
+  descriptions: (orgId: string) => [...documentTypeKeys.all(orgId), "description"] as const,
 };
 
 export function orgDocumentTypesQuery({ orgId }: { orgId: string }) {
@@ -153,4 +154,48 @@ export function useCreateDocumentType(orgId: string) {
     },
     onError: (error) => toast.error(error.message),
   });
+}
+
+type DescribeDocumentTypeInput = { id?: string; name: string; description?: string };
+
+export async function describeDocumentType(
+  orgId: string,
+  input: DescribeDocumentTypeInput,
+): Promise<string> {
+  const res = await api.orgs[":orgId"]["document-types"].describe.$post({
+    param: { orgId },
+    json: input,
+  });
+  if (!res.ok) {
+    throw new Error(await readApiError(res, "Failed to write a description"));
+  }
+  return (await res.json()).description;
+}
+
+// An AI-written description for an entry. Cached per name so retyping the same name, or clearing
+// the field again, costs nothing.
+export function documentTypeDescriptionQuery({
+  orgId,
+  ...input
+}: DescribeDocumentTypeInput & { orgId: string }) {
+  return queryOptions({
+    queryKey: [...documentTypeKeys.descriptions(orgId), input.id ?? null, input.name] as const,
+    queryFn: () => describeDocumentType(orgId, input),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+}
+
+export async function saveDocumentTypeDescription(
+  orgId: string,
+  id: string,
+  description: string,
+): Promise<void> {
+  const res = await api.orgs[":orgId"]["document-types"][":id"].$patch({
+    param: { orgId, id },
+    json: { description },
+  });
+  if (!res.ok) {
+    throw new Error(await readApiError(res, "Failed to save description"));
+  }
 }
