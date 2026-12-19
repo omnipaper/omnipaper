@@ -24,7 +24,7 @@ RUN bun install --frozen-lockfile
 COPY . .
 
 # Build arguments. An ARG exists only while the image is built; the VITE_ ones are baked into the
-# web bundle here. The three features they control are described in packages/tracing/README.md.
+# web bundle here.
 
 # Demo mode (web bundle): builds the UI as the read-only public demo.
 ARG DEMO_MODE

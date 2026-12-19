@@ -1,7 +1,7 @@
 import { env } from "@omnipaper/env";
 import { serverLogger } from "./logger";
 
-// Langfuse tracing: needs LANGFUSE_* env and a WITH_TRACING build (packages/tracing/README.md).
+// Langfuse tracing: needs LANGFUSE_* env and a WITH_TRACING build.
 // index.ts imports this first, so tracing registers before the modules it observes load.
 let shutdown: (() => Promise<void>) | null = null;
 
