@@ -2,7 +2,7 @@ import { STORAGE_ENGINE_IDS, type StorageEngineId } from "@omnipaper/storage/reg
 import { getStorageDefinition } from "@omnipaper/storage/resolve";
 import type { S3Config } from "@omnipaper/storage/s3";
 import { z } from "zod";
-import { deleteSetting, getSetting, setSetting } from "./settings";
+import { deleteSetting, getSetting, isUndecryptableSettingError, setSetting } from "./settings";
 
 // What the admin enters / what we persist: the chosen engine plus its relevant fields. Region and
 // endpoint are optional here and validated per-engine below — forcePathStyle is never stored, it is
@@ -60,6 +60,40 @@ export async function getStorageSettings(): Promise<StorageSettings | null> {
   const parsed = storageSettingsSchema.safeParse(raw);
 
   return parsed.success ? parsed.data : null;
+}
+
+export type StorageSettingsForForm = {
+  settings: StorageSettings | null;
+  // Keys saved under a previous ENCRYPTION_KEY: the admin has to enter them again.
+  keysUnreadable: boolean;
+  engine: StorageEngineId | null;
+  bucket: string | null;
+  region: string | null;
+  endpoint: string | null;
+};
+
+// The admin form reads plain fields and keys separately, so keys it can't decrypt don't take the
+// provider list and bucket down with them.
+export async function getStorageSettingsForForm(): Promise<StorageSettingsForForm> {
+  const engine = storageSettingsSchema.shape.engine.safeParse(await getSetting(KEYS.engine));
+  const bucket = await getSetting(KEYS.bucket);
+  const region = await getSetting(KEYS.region);
+  const endpoint = await getSetting(KEYS.endpoint);
+  const plain = {
+    engine: engine.success ? engine.data : null,
+    bucket,
+    region,
+    endpoint,
+  };
+
+  try {
+    return { settings: await getStorageSettings(), keysUnreadable: false, ...plain };
+  } catch (error) {
+    if (!isUndecryptableSettingError(error)) {
+      throw error;
+    }
+    return { settings: null, keysUnreadable: true, ...plain };
+  }
 }
 
 export async function setStorageSettings(values: StorageSettings): Promise<void> {

@@ -1,6 +1,6 @@
 import type { ProviderKeys } from "@omnipaper/shared/provider";
 import { z } from "zod";
-import { deleteSetting, getSetting, setSetting } from "./settings";
+import { deleteSetting, getSetting, isUndecryptableSettingError, setSetting } from "./settings";
 
 export const providerKeysSchema = z.object({
   mistral: z.string().optional(),
@@ -43,6 +43,31 @@ export async function getProviderKeys(): Promise<ProviderKeys> {
     anthropic: (await getSetting(KEYS.anthropic)) ?? undefined,
     azure: (await getSetting(KEYS.azure)) ?? undefined,
   };
+}
+
+export type ProviderKeysForForm = {
+  keys: ProviderKeys;
+  unreadable: (keyof ProviderKeys)[];
+};
+
+// Settings forms read each key on its own, so one key saved under an old ENCRYPTION_KEY counts as
+// missing (and is reported) instead of failing the whole page.
+export async function getProviderKeysForForm(): Promise<ProviderKeysForForm> {
+  const keys: ProviderKeys = {};
+  const unreadable: (keyof ProviderKeys)[] = [];
+
+  for (const provider of providerKeysSchema.keyof().options) {
+    try {
+      keys[provider] = (await getSetting(KEYS[provider])) ?? undefined;
+    } catch (error) {
+      if (!isUndecryptableSettingError(error)) {
+        throw error;
+      }
+      unreadable.push(provider);
+    }
+  }
+
+  return { keys, unreadable };
 }
 
 export async function getAzureEndpoint(): Promise<string | undefined> {

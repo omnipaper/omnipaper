@@ -14,6 +14,7 @@ import { Switch } from "@omnipaper/ui/components/switch";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { type SubmitEvent, useEffect, useState } from "react";
+import { UnreadableKeyNotice } from "@/features/settings/components/settings-notice";
 import {
   type AiProviderId,
   aiModelUpdatesQuery,
@@ -131,6 +132,13 @@ export function AiSettingsForm() {
             />
           </div>
 
+          {providersQuery.data?.unreadable.includes(provider) ? (
+            <UnreadableKeyNotice>
+              The saved {providerLabel} API key can't be read anymore. This happens when the
+              server's ENCRYPTION_KEY changes. Enter the key again and save.
+            </UnreadableKeyNotice>
+          ) : null}
+
           <div className="flex flex-col gap-2">
             <button
               type="button"
@@ -148,9 +156,10 @@ export function AiSettingsForm() {
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor="ai-model-updates">Check for new AI models</Label>
+                    <Label htmlFor="ai-model-updates">Get new AI models automatically</Label>
                     <p className="text-muted-foreground text-xs">
-                      Adds newly released AI models to the list automatically.
+                      New AI models appear in your model list on their own, without waiting for an
+                      omnipaper update.
                     </p>
                   </div>
                   <Switch

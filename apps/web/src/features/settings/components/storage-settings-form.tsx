@@ -13,6 +13,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
 import { type SubmitEvent, useEffect, useState } from "react";
 import {
+  SettingsLoadError,
+  UnreadableKeyNotice,
+} from "@/features/settings/components/settings-notice";
+import {
   type StorageEngineId,
   storageSettingsQuery,
   useCheckStorageCors,
@@ -87,10 +91,10 @@ export function StorageSettingsForm() {
     if (!data) return;
 
     setEngine(data.engine);
+    setBucket(data.bucket ?? "");
+    setRegion(data.region ?? "");
+    setEndpoint(data.endpoint ?? "");
     if (data.configured) {
-      setBucket(data.bucket ?? "");
-      setRegion(data.region ?? "");
-      setEndpoint(data.endpoint ?? "");
       setAccessKeyId(data.accessKeyId ?? "");
       setSecretAccessKey(data.secretAccessKey ?? "");
     }
@@ -130,6 +134,18 @@ export function StorageSettingsForm() {
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="flex flex-col gap-4">
+          {settingsQuery.isError ? (
+            <SettingsLoadError
+              message={`Couldn't load the storage settings. ${settingsQuery.error.message}`}
+              onRetry={() => settingsQuery.refetch()}
+            />
+          ) : null}
+          {settingsQuery.data?.keysUnreadable ? (
+            <UnreadableKeyNotice>
+              The saved access keys can't be read anymore. This happens when the server's
+              ENCRYPTION_KEY changes. Enter both keys again and save.
+            </UnreadableKeyNotice>
+          ) : null}
           <div className="flex flex-col gap-2">
             <Label htmlFor="engine">Provider</Label>
             <Select value={engine} onValueChange={setEngine}>

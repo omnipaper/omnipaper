@@ -13,6 +13,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
 import { type SubmitEvent, useEffect, useState } from "react";
 import {
+  SettingsLoadError,
+  UnreadableKeyNotice,
+} from "@/features/settings/components/settings-notice";
+import {
   type OcrDefinitionId,
   ocrSettingsQuery,
   providerSettingsQuery,
@@ -56,6 +60,7 @@ export function OcrSettingsForm() {
   }, [providersQuery.data]);
 
   const selected = definitions.find((d) => d.id === definitionId);
+  const loadError = ocrQuery.error ?? providersQuery.error;
 
   const keyState = {
     mistral: [mistralKey, setMistralKey],
@@ -102,6 +107,15 @@ export function OcrSettingsForm() {
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="flex flex-col gap-4">
+          {loadError ? (
+            <SettingsLoadError
+              message={`Couldn't load the text recognition settings. ${loadError.message}`}
+              onRetry={() => {
+                void ocrQuery.refetch();
+                void providersQuery.refetch();
+              }}
+            />
+          ) : null}
           <div className="flex flex-col gap-2">
             <Label htmlFor="engine">Engine</Label>
             <Select value={definitionId} onValueChange={selectDefinition}>
@@ -154,6 +168,13 @@ export function OcrSettingsForm() {
                 onChange={(e) => setRequiredKey(e.target.value)}
               />
             </div>
+          ) : null}
+
+          {selected && providersQuery.data?.unreadable.includes(selected.provider) ? (
+            <UnreadableKeyNotice>
+              The saved {providerLabel[selected.provider]} API key can't be read anymore. This
+              happens when the server's ENCRYPTION_KEY changes. Enter the key again and save.
+            </UnreadableKeyNotice>
           ) : null}
 
           <div className="flex gap-3">

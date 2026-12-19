@@ -35,14 +35,14 @@ import {
 } from "@omnipaper/settings/ocr-settings";
 import {
   getAzureEndpoint,
-  getProviderKeys,
+  getProviderKeysForForm,
   providerSettingsUpdateSchema,
   providerTestSchema,
   setProviderSettings,
 } from "@omnipaper/settings/provider-settings";
 import { SECRET_MASK, unmaskSecret } from "@omnipaper/settings/secret";
 import {
-  getStorageSettings,
+  getStorageSettingsForForm,
   resolveStorageConfig,
   setStorageSettings,
   storageSettingsSchema,
@@ -69,14 +69,16 @@ import { requireAdmin } from "../middleware";
 const adminSettings = new Hono<{ Variables: Variables }>()
   .use("*", requireAdmin)
   .get("/storage", async (c) => {
-    const stored = await getStorageSettings();
+    const form = await getStorageSettingsForForm();
+    const stored = form.settings;
 
     return c.json({
       configured: stored !== null,
-      engine: stored?.engine ?? DEFAULT_STORAGE_ENGINE,
-      bucket: stored?.bucket ?? null,
-      region: stored?.region ?? null,
-      endpoint: stored?.endpoint ?? null,
+      keysUnreadable: form.keysUnreadable,
+      engine: form.engine ?? DEFAULT_STORAGE_ENGINE,
+      bucket: form.bucket,
+      region: form.region,
+      endpoint: form.endpoint,
       accessKeyId: stored ? SECRET_MASK : null,
       secretAccessKey: stored ? SECRET_MASK : null,
       // Field-shaping metadata for the form: which engines exist and how each treats
@@ -91,7 +93,7 @@ const adminSettings = new Hono<{ Variables: Variables }>()
   })
   .put("/storage", zValidator("json", storageSettingsSchema, onValidationError), async (c) => {
     const incoming = c.req.valid("json");
-    const stored = await getStorageSettings();
+    const stored = (await getStorageSettingsForForm()).settings;
 
     // A secret left as SECRET_MASK means the admin didn't change it → keep the stored value.
     await setStorageSettings({
@@ -107,7 +109,7 @@ const adminSettings = new Hono<{ Variables: Variables }>()
     zValidator("json", storageSettingsSchema, onValidationError),
     async (c) => {
       const incoming = c.req.valid("json");
-      const stored = await getStorageSettings();
+      const stored = (await getStorageSettingsForForm()).settings;
 
       // One-off driver from the admin-submitted config — destroy it after the probe so its keep-alive
       // agent doesn't linger (this is NOT the shared cached client from lib/storage.ts).
@@ -149,7 +151,7 @@ const adminSettings = new Hono<{ Variables: Variables }>()
     zValidator("json", storageSettingsSchema, onValidationError),
     async (c) => {
       const incoming = c.req.valid("json");
-      const stored = await getStorageSettings();
+      const stored = (await getStorageSettingsForForm()).settings;
 
       const driver = createS3Driver(
         resolveStorageConfig({
@@ -178,7 +180,7 @@ const adminSettings = new Hono<{ Variables: Variables }>()
   )
   .get("/ocr", async (c) => {
     const ocr = await getOcrSettings();
-    const keys = await getProviderKeys();
+    const { keys } = await getProviderKeysForForm();
     const definition = getOcrDefinition(ocr.definitionId);
     const azureEndpoint = await getAzureEndpoint();
 
@@ -229,7 +231,7 @@ const adminSettings = new Hono<{ Variables: Variables }>()
   )
   .post("/ai/test", zValidator("json", aiProviderTestSchema, onValidationError), async (c) => {
     const { provider, apiKey } = c.req.valid("json");
-    const stored = await getProviderKeys();
+    const stored = (await getProviderKeysForForm()).keys;
     const key = unmaskSecret(apiKey, stored[provider]);
 
     try {
@@ -241,7 +243,7 @@ const adminSettings = new Hono<{ Variables: Variables }>()
     }
   })
   .get("/providers", async (c) => {
-    const keys = await getProviderKeys();
+    const { keys, unreadable } = await getProviderKeysForForm();
 
     return c.json({
       mistral: keys.mistral ? SECRET_MASK : null,
@@ -250,6 +252,7 @@ const adminSettings = new Hono<{ Variables: Variables }>()
       anthropic: keys.anthropic ? SECRET_MASK : null,
       azure: keys.azure ? SECRET_MASK : null,
       azureEndpoint: (await getAzureEndpoint()) ?? null,
+      unreadable,
     });
   })
   .put(
@@ -257,7 +260,7 @@ const adminSettings = new Hono<{ Variables: Variables }>()
     zValidator("json", providerSettingsUpdateSchema, onValidationError),
     async (c) => {
       const incoming = c.req.valid("json");
-      const stored = await getProviderKeys();
+      const stored = (await getProviderKeysForForm()).keys;
 
       // A key left as SECRET_MASK means the admin didn't change it → keep the stored value.
       await setProviderSettings({
@@ -283,7 +286,7 @@ const adminSettings = new Hono<{ Variables: Variables }>()
   )
   .post("/providers/test", zValidator("json", providerTestSchema, onValidationError), async (c) => {
     const { provider, apiKey, endpoint } = c.req.valid("json");
-    const stored = await getProviderKeys();
+    const stored = (await getProviderKeysForForm()).keys;
     const key = unmaskSecret(apiKey, stored[provider]);
 
     try {
