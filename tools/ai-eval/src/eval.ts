@@ -1,6 +1,5 @@
 // Measures how well the classifier matches metadata a person confirmed. Read-only: it writes
-// nothing to the database and prints no document titles or text. Lives under tools/ so it is not
-// part of the production image. Usage: tools/ai-eval/README.md.
+// nothing to the database. Lives under tools/ so it is not part of the production image.
 import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { classifyDocument } from "@omnipaper/ai/classify";
@@ -14,8 +13,10 @@ import {
 } from "@omnipaper/database/queries/documents";
 import { getOrgStoragePaths } from "@omnipaper/database/queries/storage-paths";
 import { getOrgTags, getTagsByDocumentIds } from "@omnipaper/database/queries/tags";
+import { env } from "@omnipaper/env";
 import { AI_MODEL_PROVIDERS, type AiModelProvider } from "@omnipaper/shared/ai-models";
 import { normalizeStoragePath } from "@omnipaper/shared/storage-paths";
+import { startTracing } from "@omnipaper/tracing/start";
 import {
   confirmedTags,
   confirmedValue,
@@ -52,8 +53,20 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+const USAGE = `Usage, from tools/ai-eval (DATABASE_URL must point at a local copy of a database):
+  bun run eval --dry-run                      list organizations
+  bun run eval --org <id> --dry-run           count what can be scored, no model call
+  EVAL_API_KEY=<key> bun run eval --org <id> --provider <name> --model <id> [--limit 50] [--out file.json]
+
+  --provider  openai | anthropic | google | mistral
+  --out       write per-document verdicts (document ids only) to a file
+
+With LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY and LANGFUSE_BASE_URL set, every model call is
+traced to Langfuse under the environment "eval". Traces contain the document text.`;
+
 const { values: args } = parseArgs({
   options: {
+    help: { type: "boolean", default: false },
     org: { type: "string" },
     limit: { type: "string", default: "50" },
     "dry-run": { type: "boolean", default: false },
@@ -62,6 +75,11 @@ const { values: args } = parseArgs({
     out: { type: "string" },
   },
 });
+
+if (args.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
 
 if (!args.org) {
   const counts = await getDocumentCountsByOrganization(db);
@@ -174,6 +192,19 @@ const provider: AiModelProvider =
 const model = args.model ?? fail("--model is required, e.g. the model your instance uses");
 const apiKey = process.env.EVAL_API_KEY ?? fail("Set EVAL_API_KEY to the provider's API key");
 
+// Optional: the same Langfuse tracing production uses, labelled so eval runs stay apart.
+const tracing = env.LANGFUSE_PUBLIC_KEY
+  ? startTracing({
+      publicKey: env.LANGFUSE_PUBLIC_KEY,
+      secretKey: env.LANGFUSE_SECRET_KEY,
+      baseUrl: env.LANGFUSE_BASE_URL,
+      environment: "eval",
+    })
+  : null;
+console.log(
+  tracing ? 'Tracing to Langfuse, environment "eval".' : "Tracing off (no Langfuse key).",
+);
+
 const catalog = buildClassifyCatalog({ types, paths, tags });
 const typeIdByName = new Map(types.map((t) => [t.name, t.id]));
 const pathIdByPath = new Map(paths.map((p) => [p.path, p.id]));
@@ -263,4 +294,6 @@ if (args.out) {
   );
   console.log(`Details written to ${args.out}`);
 }
+// Flushes the traces still queued; exiting first would drop them.
+await tracing?.shutdown();
 process.exit(0);

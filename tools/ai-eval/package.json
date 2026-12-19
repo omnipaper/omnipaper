@@ -10,7 +10,9 @@
   "dependencies": {
     "@omnipaper/ai": "workspace:*",
     "@omnipaper/database": "workspace:*",
-    "@omnipaper/shared": "workspace:*"
+    "@omnipaper/env": "workspace:*",
+    "@omnipaper/shared": "workspace:*",
+    "@omnipaper/tracing": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
