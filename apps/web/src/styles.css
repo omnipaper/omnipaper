@@ -197,16 +197,24 @@
   background: var(--primary);
   bottom: -4px;
 }
+.picker-option {
+  @apply flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
+}
+.picker-option[aria-pressed="true"] {
+  @apply bg-primary/10 font-medium text-primary hover:bg-primary/15;
+}
 .metadata-row {
   display: grid;
   grid-template-columns: 31% minmax(0, 1fr);
   align-items: center;
+  min-height: 36px;
   gap: 8px;
 }
-.metadata-row > :is(input, button) {
+.metadata-row > :is(input, button:not([role="switch"])) {
   @apply h-9 min-w-0 rounded-md border-transparent bg-transparent px-2 text-[13px] shadow-none;
 }
-.metadata-row > :is(input, button):is(:hover, :focus-visible, [aria-expanded="true"]) {
+.metadata-row
+  > :is(input, button:not([role="switch"])):is(:hover, :focus-visible, [aria-expanded="true"]) {
   background: var(--muted);
 }
 .metadata-row > button svg {

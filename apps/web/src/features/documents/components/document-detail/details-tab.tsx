@@ -4,7 +4,7 @@ import { CustomPropertyFields } from "@/features/custom-properties/components/cu
 import { orgPropertyDefinitionsQuery } from "@/features/custom-properties/queries/custom-properties";
 import { DocumentMetadataPanel } from "@/features/documents/components/document-metadata-panel";
 import type { DocumentDetail } from "@/features/documents/queries/documents";
-import { documentSuggestionsQuery } from "@/features/documents/queries/suggestions";
+import { useDocumentSuggestions } from "./document-suggestions";
 
 type Props = Pick<
   DocumentDetail,
@@ -24,16 +24,19 @@ export function DetailsTab({
   customProperties,
 }: Props) {
   const { data: definitionsData } = useQuery(orgPropertyDefinitionsQuery({ orgId }));
+  const suggestions = useDocumentSuggestions({ orgId, documentId, tags });
   const hasProperties = (definitionsData?.definitions.length ?? 0) > 0;
-
-  const { data: suggestionsData } = useQuery(documentSuggestionsQuery({ orgId, documentId }));
-  const propertySuggestions =
-    suggestionsData?.suggestions?.filter((s) => s.field === "customProperty") ?? [];
 
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
+        {suggestions.get("title") && (
+          <div className="flex items-center text-xs text-muted-foreground">
+            Title {suggestions.get("title")}
+          </div>
+        )}
         <DocumentMetadataPanel
+          suggestions={suggestions}
           orgId={orgId}
           documentId={documentId}
           documentDate={documentDate}
@@ -48,10 +51,10 @@ export function DetailsTab({
           <Separator />
           <section aria-label="Custom properties">
             <CustomPropertyFields
+              suggestions={suggestions}
               orgId={orgId}
               documentId={documentId}
               values={customProperties}
-              suggestions={propertySuggestions}
             />
           </section>
         </>

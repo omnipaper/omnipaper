@@ -19,11 +19,7 @@ export function TagChip({ name, color, onRemove, disabled, className }: TagChipP
         "h-auto max-w-full min-w-0 gap-1.5 rounded-md border-transparent px-1.5 py-0.5 text-xs font-normal text-foreground",
         className,
       )}
-      style={
-        onRemove
-          ? undefined
-          : { backgroundColor: `color-mix(in srgb, ${color} 12%, var(--background))` }
-      }
+      style={{ backgroundColor: `color-mix(in srgb, ${color} 12%, var(--background))` }}
     >
       <span
         aria-hidden

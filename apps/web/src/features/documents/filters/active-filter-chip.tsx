@@ -1,6 +1,7 @@
 import { Popover, PopoverContent, PopoverTrigger } from "@omnipaper/ui/components/popover";
 import { XIcon } from "lucide-react";
 import { useState } from "react";
+import { TagChip } from "@/features/tags/components/tag-chip";
 import { formatCalendarDate } from "@/lib/format";
 import { DateFilterPicker } from "./date-filter-picker";
 import { FilterValueList } from "./filter-value-list";
@@ -28,6 +29,28 @@ export function summarizeFilterValue(field: FilterFieldDef, value: FilterValue):
   }
   return "";
 }
+export function FilterSummary({ field, value }: { field: FilterFieldDef; value: FilterValue }) {
+  if (field.key === "tags" && field.picker.kind === "in" && value.kind === "in") {
+    const options = field.picker.options;
+    return (
+      <span className="flex min-w-0 items-center gap-1">
+        {value.values.slice(0, 2).map((id) => {
+          const tag = options.find((option) => option.value === id);
+          return tag?.color ? (
+            <TagChip key={id} color={tag.color} name={tag.label} className="max-w-28 shrink py-0" />
+          ) : (
+            <span key={id} className="truncate">
+              {tag?.label ?? id}
+            </span>
+          );
+        })}
+        {value.values.length > 2 && <span>+{value.values.length - 2}</span>}
+      </span>
+    );
+  }
+  return <span className="truncate font-medium">{summarizeFilterValue(field, value)}</span>;
+}
+
 export function ActiveFilterChip({
   field,
   value,
@@ -52,23 +75,28 @@ export function ActiveFilterChip({
     onChange(set.size > 0 ? { kind: "in", values: [...set] } : undefined);
   }
   return (
-    <span className="inline-flex items-center rounded-lg border border-border bg-muted text-xs">
+    <span className="inline-flex max-w-full items-center rounded-lg border border-border bg-muted text-xs">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-1.5 rounded-l-lg py-1 pr-1.5 pl-2.5 hover:bg-accent"
+            className="flex min-w-0 items-center gap-1.5 rounded-l-lg py-1 pr-1.5 pl-2.5 hover:bg-accent"
           >
             <Icon className="size-3.5 text-muted-foreground" />
             <span className="text-muted-foreground">{field.label}</span>
-            <span className="font-medium">{summarizeFilterValue(field, value)}</span>
+            <FilterSummary field={field} value={value} />
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-56 p-0">
+        <PopoverContent align="start" className="w-60 rounded-xl p-0 ring-border">
           {field.picker.kind === "dateRange" ? (
             <DateFilterPicker value={value} onChange={onChange} />
           ) : (
-            <FilterValueList options={field.picker.options} selected={selected} onToggle={toggle} />
+            <FilterValueList
+              isTags={field.key === "tags"}
+              options={field.picker.options}
+              selected={selected}
+              onToggle={toggle}
+            />
           )}
         </PopoverContent>
       </Popover>

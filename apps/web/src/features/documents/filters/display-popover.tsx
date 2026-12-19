@@ -54,7 +54,7 @@ export function DisplayPopover({
           Display
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-3">
+      <PopoverContent align="end" className="w-72 rounded-xl p-3 ring-border">
         <div className="flex flex-col gap-3">
           <Row label="Layout">
             <div className="flex items-center gap-0.5 rounded-md border border-foreground/10 p-0.5">
