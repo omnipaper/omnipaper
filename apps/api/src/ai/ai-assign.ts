@@ -1,5 +1,4 @@
 import { classifyDocument } from "@omnipaper/ai/classify";
-import { buildClassifyCatalog } from "@omnipaper/ai/classify-catalog";
 import { db } from "@omnipaper/database/client";
 import { getDocumentFieldChanges, getLatestFieldSources } from "@omnipaper/database/field-changes";
 import {
@@ -75,14 +74,20 @@ export async function runAiAssignMetadata(
         )
       : [];
 
+  const eligibleTypes = types.filter((t) => t.aiEligible);
+  const eligiblePaths = paths.filter((p) => p.aiEligible);
+  const eligibleTags = tags.filter((t) => t.aiEligible);
+  const reservedTagNames = tags.filter((t) => !t.aiEligible).map((t) => t.name);
+
   const classifyInput = {
     ...runtime.config,
     fields: config,
     ocrText: doc.ocrText,
-    ...buildClassifyCatalog({
-      types,
-      paths,
-      tags,
+    reservedTagNames,
+    candidates: {
+      documentTypes: eligibleTypes.map((t) => ({ name: t.name, description: t.description })),
+      storagePaths: eligiblePaths.map((p) => ({ path: p.path, description: p.description })),
+      tags: eligibleTags.map((t) => ({ name: t.name })),
       customFields: customDefs.map((d) => ({
         name: d.definition.name,
         type: d.definition.type,
@@ -91,7 +96,7 @@ export async function runAiAssignMetadata(
         allowNew:
           d.definition.type === "select" && (customEntries.get(d.definition.id)?.allowNew ?? false),
       })),
-    }),
+    },
   };
   const { runId, value: classified } = await withAiRun(
     {
