@@ -14,6 +14,8 @@ export function startTracing({ publicKey, secretKey, baseUrl }: StartTracingOpti
     spanProcessors: [new LangfuseSpanProcessor({ publicKey, secretKey, baseUrl })],
   });
   provider.register();
+  // "Telemetry" is the AI SDK's name for its tracing hook (also the `telemetry` option on model
+  // calls). It has nothing to do with the app's usage-statistics setting.
   registerTelemetry(new OpenTelemetry());
 
   return { shutdown: () => provider.shutdown() };

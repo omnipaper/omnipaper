@@ -23,11 +23,14 @@ COPY packages/ui/package.json packages/ui/
 RUN bun install --frozen-lockfile
 COPY . .
 
-# demo build argument. For build time
+# Build arguments. An ARG exists only while the image is built; the VITE_ ones are baked into the
+# web bundle here. The three features they control are described in packages/tracing/README.md.
+
+# Demo mode (web bundle): builds the UI as the read-only public demo.
 ARG DEMO_MODE
 ENV VITE_DEMO_MODE=$DEMO_MODE
-# OpenPanel web analytics, demo only (see apps/web/src/lib/demo-analytics.ts).
-# Public builds leave it empty, so the SDK is tree-shaken out of the bundle.
+# Demo analytics (web bundle): OpenPanel page statistics, see apps/web/src/lib/demo-analytics.ts.
+# Public builds leave these empty, so the SDK is tree-shaken out of the bundle.
 ARG OPENPANEL_CLIENT_ID
 ARG OPENPANEL_API_URL
 ENV VITE_OPENPANEL_CLIENT_ID=$OPENPANEL_CLIENT_ID
@@ -53,8 +56,9 @@ COPY packages/tracing/package.json packages/tracing/
 COPY packages/ui/package.json packages/ui/
 
 # only the API workspace's prod dependency closure — not web/docs/ui or any devDeps.
-# @omnipaper/tracing (OTel + Langfuse, ~33MB) is not a dependency of the API on purpose, so it
-# only lands in the image when asked for: --build-arg WITH_TRACING=true
+# Tracing (server dependencies): @omnipaper/tracing (OTel + Langfuse, ~33MB) is not a dependency of
+# the API on purpose, so it only lands in the image when asked for: --build-arg WITH_TRACING=true.
+# It then still needs LANGFUSE_* at runtime to do anything.
 ARG WITH_TRACING
 RUN if [ "$WITH_TRACING" = "true" ]; then TRACING="--filter=@omnipaper/tracing"; fi; \
     bun install --frozen-lockfile --production --filter='@omnipaper/api' $TRACING
