@@ -265,8 +265,6 @@
       "dependencies": {
         "@langfuse/client": "6.2.0",
         "@omnipaper/ai": "workspace:*",
-        "@omnipaper/database": "workspace:*",
-        "@omnipaper/env": "workspace:*",
         "@omnipaper/shared": "workspace:*",
         "@omnipaper/tracing": "workspace:*",
         "zod": "catalog:",
