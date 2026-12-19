@@ -31,6 +31,7 @@ import {
 } from "../lib/document-metadata";
 import { withAiRun } from "./ai-run";
 import { aiMayWrite, tagIdsRemovedByHuman } from "./ai-write-policy";
+import { buildClassifyCatalog } from "./classify-catalog";
 
 const RUN_STATUS = { submitted: "succeeded", rejected: "partial", none: "no_result" } as const;
 
@@ -74,20 +75,14 @@ export async function runAiAssignMetadata(
         )
       : [];
 
-  const eligibleTypes = types.filter((t) => t.aiEligible);
-  const eligiblePaths = paths.filter((p) => p.aiEligible);
-  const eligibleTags = tags.filter((t) => t.aiEligible);
-  const reservedTagNames = tags.filter((t) => !t.aiEligible).map((t) => t.name);
-
   const classifyInput = {
     ...runtime.config,
     fields: config,
     ocrText: doc.ocrText,
-    reservedTagNames,
-    candidates: {
-      documentTypes: eligibleTypes.map((t) => ({ name: t.name, description: t.description })),
-      storagePaths: eligiblePaths.map((p) => ({ path: p.path, description: p.description })),
-      tags: eligibleTags.map((t) => ({ name: t.name })),
+    ...buildClassifyCatalog({
+      types,
+      paths,
+      tags,
       customFields: customDefs.map((d) => ({
         name: d.definition.name,
         type: d.definition.type,
@@ -96,7 +91,7 @@ export async function runAiAssignMetadata(
         allowNew:
           d.definition.type === "select" && (customEntries.get(d.definition.id)?.allowNew ?? false),
       })),
-    },
+    }),
   };
   const { runId, value: classified } = await withAiRun(
     {

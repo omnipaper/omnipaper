@@ -1,5 +1,5 @@
 import type { FilterState, SortState } from "@omnipaper/shared/document-filters";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { recordEvent } from "../activity";
 import { user as userTable } from "../auth-schema";
 import type { Database } from "../client";
@@ -492,4 +492,40 @@ export async function markDocumentThumbnailUnsupported(
     .update(documents)
     .set({ thumbnailStatus: "unsupported" })
     .where(eq(documents.id, params.id));
+}
+
+// Per organization, how many documents have extracted text. Lets a script that needs an
+// organization id list the choices.
+export async function getDocumentCountsByOrganization(db: Database) {
+  return db
+    .select({ organizationId: documents.organizationId, documents: count(documents.id) })
+    .from(documents)
+    .where(isNotNull(documents.ocrText))
+    .groupBy(documents.organizationId);
+}
+
+export type GetDocumentsForEvaluationParams = {
+  organizationId: string;
+  limit: number;
+  offset: number;
+};
+
+// Newest first: what the classifier reads and the fields its answer is compared with.
+export async function getDocumentsForEvaluation(
+  db: Database,
+  params: GetDocumentsForEvaluationParams,
+) {
+  return db
+    .select({
+      id: documents.id,
+      ocrText: documents.ocrText,
+      documentTypeId: documents.documentTypeId,
+      storagePathId: documents.storagePathId,
+      documentDate: documents.documentDate,
+    })
+    .from(documents)
+    .where(and(eq(documents.organizationId, params.organizationId), isNotNull(documents.ocrText)))
+    .orderBy(desc(documents.createdAt))
+    .limit(params.limit)
+    .offset(params.offset);
 }
