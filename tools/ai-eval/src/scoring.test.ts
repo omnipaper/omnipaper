@@ -10,7 +10,7 @@ describe("scoreAnswer", () => {
 
     expect(scores).toEqual([
       { name: "documentType", value: 1 },
-      { name: "storagePath", value: 0, comment: "expected /Company/Costs, got /Home/Bills" },
+      { name: "storagePath", value: 0, comment: "expected Company/Costs, got Home/Bills" },
       { name: "documentDate", value: 0, comment: "expected 2026-11-30, got nothing" },
     ]);
   });
