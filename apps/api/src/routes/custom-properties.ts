@@ -16,6 +16,7 @@ import { describeFieldSchema, writeFieldDescription } from "../ai/field-descript
 import type { Variables } from "../context";
 import { errors, onValidationError } from "../errors";
 import { getPropertyTypeDefinition, propertyKeyFromName } from "../lib/custom-property-registry";
+import { recordDescriptionEdit, withDescriptionAuthors } from "../lib/description-history";
 import { removeCustomFieldFromWorkflows } from "../lib/system-ai-workflow";
 import { requireOrgPermission } from "../middleware";
 import { toPropertyDefinitionDto } from "../serializers/custom-property";
@@ -54,10 +55,10 @@ export const customPropertiesRoutes = new Hono<{ Variables: Variables }>()
   .get("/", async (c) => {
     const organizationId = c.get("organizationId");
     const rows = await getOrgPropertyDefinitions(db, { organizationId });
-    const definitions = rows.map((r) => ({
-      ...toPropertyDefinitionDto(r),
-      documentCount: r.documentCount,
-    }));
+    const definitions = await withDescriptionAuthors(
+      { organizationId, kind: "customProperty" },
+      rows.map((r) => ({ ...toPropertyDefinitionDto(r), documentCount: r.documentCount })),
+    );
 
     return c.json({ definitions });
   })
@@ -86,6 +87,14 @@ export const customPropertiesRoutes = new Hono<{ Variables: Variables }>()
           description: values.description,
           type: values.type,
           options,
+        });
+        await recordDescriptionEdit({
+          organizationId,
+          kind: "customProperty",
+          entryId: created.definition.id,
+          previous: null,
+          next: values.description,
+          userId: c.get("user")?.id ?? null,
         });
 
         return c.json({ definition: toPropertyDefinitionDto(created) }, 201);
@@ -144,20 +153,27 @@ export const customPropertiesRoutes = new Hono<{ Variables: Variables }>()
       const organizationId = c.get("organizationId");
       const id = c.req.param("id");
 
-      if (!(await getOrgPropertyDefinition(db, { organizationId, id }))) {
+      const values = c.req.valid("json");
+      const existing = await getOrgPropertyDefinition(db, { organizationId, id });
+
+      if (!existing) {
         throw errors.notFound("Property not found");
       }
 
       try {
-        const updated = await updatePropertyDefinition(db, {
-          organizationId,
-          id,
-          ...c.req.valid("json"),
-        });
+        const updated = await updatePropertyDefinition(db, { organizationId, id, ...values });
 
         if (!updated) {
           throw errors.notFound("Property not found");
         }
+        await recordDescriptionEdit({
+          organizationId,
+          kind: "customProperty",
+          entryId: id,
+          previous: existing.definition.description,
+          next: values.description,
+          userId: c.get("user")?.id ?? null,
+        });
 
         return c.json({ definition: toPropertyDefinitionDto(updated) });
       } catch (err) {

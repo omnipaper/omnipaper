@@ -1,0 +1,55 @@
+import { db } from "@omnipaper/database/client";
+import {
+  createCatalogDescription,
+  getCurrentCatalogDescriptions,
+} from "@omnipaper/database/queries/catalog-descriptions";
+import type { CatalogKind } from "@omnipaper/shared/catalog-descriptions";
+
+type DescriptionEdit = {
+  organizationId: string;
+  kind: CatalogKind;
+  entryId: string;
+  previous: string | null;
+  // Undefined when the request did not touch the description.
+  next: string | null | undefined;
+  userId: string | null;
+};
+
+// Records a description a person saved in settings, so later steps know who wrote it and when.
+export async function recordDescriptionEdit(edit: DescriptionEdit) {
+  if (edit.next === undefined) {
+    return;
+  }
+  const text = edit.next || null;
+  if (text === (edit.previous || null)) {
+    return;
+  }
+
+  await createCatalogDescription(db, {
+    organizationId: edit.organizationId,
+    kind: edit.kind,
+    entryId: edit.entryId,
+    text,
+    author: "human",
+    createdBy: edit.userId,
+  });
+}
+
+export async function withDescriptionAuthors<Entry extends { id: string }>(
+  scope: { organizationId: string; kind: CatalogKind },
+  entries: Entry[],
+) {
+  const current = await getCurrentCatalogDescriptions(db, scope);
+  const byEntry = new Map(current.map((row) => [row.entryId, row]));
+
+  return entries.map((entry) => {
+    const row = byEntry.get(entry.id);
+
+    return {
+      ...entry,
+      descriptionAuthor: row
+        ? { author: row.author, name: row.authorName, writtenAt: row.createdAt }
+        : null,
+    };
+  });
+}

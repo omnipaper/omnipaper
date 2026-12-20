@@ -28,6 +28,7 @@ import {
   DESCRIPTION_SUGGESTION_MIN_NAME,
 } from "@/components/settings/ai-description-field";
 import { DescribeMissingButton } from "@/components/settings/describe-missing-button";
+import { DescriptionCell } from "@/components/settings/description-cell";
 import { RowActions, TableEmptyRow } from "@/components/settings/settings-table";
 import { AiAssignMaster } from "@/features/ai-assign/components/ai-assign-master";
 import { aiAssignQuery } from "@/features/ai-assign/queries/ai-assign";
@@ -94,7 +95,7 @@ export function DocumentTypesManager({ orgId }: { orgId: string }) {
       <TableRow key={type.id}>
         <TableCell className="font-medium">{type.name}</TableCell>
         <TableCell className="text-muted-foreground">
-          <span className="line-clamp-1">{type.description || "—"}</span>
+          <DescriptionCell description={type.description} author={type.descriptionAuthor} />
         </TableCell>
         {aiEnabled ? (
           <TableCell className="text-center">

@@ -47,6 +47,7 @@ import {
   DESCRIPTION_SUGGESTION_MIN_NAME,
 } from "@/components/settings/ai-description-field";
 import { DescribeMissingButton } from "@/components/settings/describe-missing-button";
+import { DescriptionCell } from "@/components/settings/description-cell";
 import { RowActions, TableEmptyRow } from "@/components/settings/settings-table";
 import { AiAssignWorkflowLink } from "@/features/ai-assign/components/ai-assign-workflow-link";
 import { aiAssignQuery, useSetAiAssignField } from "@/features/ai-assign/queries/ai-assign";
@@ -150,7 +151,10 @@ export function CustomPropertiesManager({ orgId }: { orgId: string }) {
           </span>
         </TableCell>
         <TableCell className="text-muted-foreground">
-          <span className="line-clamp-1">{definition.description || "—"}</span>
+          <DescriptionCell
+            description={definition.description}
+            author={definition.descriptionAuthor}
+          />
         </TableCell>
         <TableCell className="text-right text-muted-foreground tabular-nums">
           {definition.documentCount}

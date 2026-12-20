@@ -13,6 +13,7 @@ import { z } from "zod";
 import { describeFieldSchema, writeFieldDescription } from "../ai/field-description";
 import type { Variables } from "../context";
 import { errors, onValidationError } from "../errors";
+import { recordDescriptionEdit, withDescriptionAuthors } from "../lib/description-history";
 import { requireOrgPermission } from "../middleware";
 import { toStoragePathDto } from "../serializers/storage-path";
 
@@ -47,7 +48,10 @@ function isUniqueViolation(err: unknown): boolean {
 export const storagePathsRoutes = new Hono<{ Variables: Variables }>()
   .get("/", async (c) => {
     const organizationId = c.get("organizationId");
-    const storagePaths = await getOrgStoragePaths(db, { organizationId });
+    const storagePaths = await withDescriptionAuthors(
+      { organizationId, kind: "storagePath" },
+      await getOrgStoragePaths(db, { organizationId }),
+    );
 
     return c.json({ storagePaths });
   })
@@ -61,6 +65,14 @@ export const storagePathsRoutes = new Hono<{ Variables: Variables }>()
 
       try {
         const storagePath = await createStoragePath(db, { organizationId, ...values });
+        await recordDescriptionEdit({
+          organizationId,
+          kind: "storagePath",
+          entryId: storagePath.id,
+          previous: null,
+          next: values.description,
+          userId: c.get("user")?.id ?? null,
+        });
 
         return c.json({ storagePath: toStoragePathDto(storagePath) }, 201);
       } catch (err) {
@@ -115,20 +127,27 @@ export const storagePathsRoutes = new Hono<{ Variables: Variables }>()
       const organizationId = c.get("organizationId");
       const id = c.req.param("id");
 
-      if (!(await getOrgStoragePath(db, { organizationId, id }))) {
+      const values = c.req.valid("json");
+      const existing = await getOrgStoragePath(db, { organizationId, id });
+
+      if (!existing) {
         throw errors.notFound("Storage path not found");
       }
 
       try {
-        const storagePath = await updateStoragePath(db, {
-          organizationId,
-          id,
-          ...c.req.valid("json"),
-        });
+        const storagePath = await updateStoragePath(db, { organizationId, id, ...values });
 
         if (!storagePath) {
           throw errors.notFound("Storage path not found");
         }
+        await recordDescriptionEdit({
+          organizationId,
+          kind: "storagePath",
+          entryId: id,
+          previous: existing.description,
+          next: values.description,
+          userId: c.get("user")?.id ?? null,
+        });
 
         return c.json({ storagePath: toStoragePathDto(storagePath) });
       } catch (err) {
