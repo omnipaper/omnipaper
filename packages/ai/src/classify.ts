@@ -131,10 +131,10 @@ export async function classifyDocument(input: ClassifyInput): Promise<ClassifyRu
       instructions,
       prompt,
       abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-      runtimeContext: { output_schema: JSON.stringify(output.definition) },
+      runtimeContext: { outputSchema: JSON.stringify(output.definition) },
       telemetry: {
         functionId: "classify-document",
-        includeRuntimeContext: { output_schema: true },
+        includeRuntimeContext: { outputSchema: true },
       },
     });
 
