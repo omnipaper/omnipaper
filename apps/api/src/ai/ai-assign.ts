@@ -32,7 +32,7 @@ import {
 import { withAiRun } from "./ai-run";
 import { aiMayWrite, tagIdsRemovedByHuman } from "./ai-write-policy";
 
-const RUN_STATUS = { submitted: "succeeded", rejected: "partial", none: "no_result" } as const;
+const RUN_STATUS = { submitted: "succeeded", none: "no_result" } as const;
 
 type Doc = {
   id: string;
