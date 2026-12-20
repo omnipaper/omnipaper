@@ -28,7 +28,12 @@ const inputSchema = z.object({
         z.object({ path: z.string(), description }),
       ]),
     ),
-    tags: z.array(z.string()),
+    tags: z.array(
+      z.union([
+        z.string().transform((name) => ({ name, description: null })),
+        z.object({ name: z.string(), description }),
+      ]),
+    ),
     reservedTagNames: z.array(z.string()).default([]),
   }),
 });
@@ -55,7 +60,7 @@ export async function classifyItem(rawInput: unknown, model: Model): Promise<Ans
     candidates: {
       documentTypes: catalog.documentTypes,
       storagePaths: catalog.storagePaths,
-      tags: catalog.tags.map((name) => ({ name })),
+      tags: catalog.tags,
       customFields: [],
     },
   });

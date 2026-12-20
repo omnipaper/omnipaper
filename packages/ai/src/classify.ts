@@ -64,7 +64,7 @@ function buildPrompt(input: ClassifyInput, requested: Set<string>) {
     catalog.push(
       block(
         "tags",
-        candidates.tags.map((t) => t.name),
+        candidates.tags.map((t) => (t.description ? `${t.name} — ${t.description}` : t.name)),
       ),
     );
     if (fields.tags?.allowNew) {

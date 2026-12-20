@@ -87,7 +87,7 @@ export async function runAiAssignMetadata(
     candidates: {
       documentTypes: eligibleTypes.map((t) => ({ name: t.name, description: t.description })),
       storagePaths: eligiblePaths.map((p) => ({ path: p.path, description: p.description })),
-      tags: eligibleTags.map((t) => ({ name: t.name })),
+      tags: eligibleTags.map((t) => ({ name: t.name, description: t.description })),
       customFields: customDefs.map((d) => ({
         name: d.definition.name,
         type: d.definition.type,

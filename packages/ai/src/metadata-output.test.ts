@@ -14,7 +14,7 @@ const input: ClassifyInput = {
   candidates: {
     documentTypes: [{ name: "Invoice", description: null }],
     storagePaths: [],
-    tags: [{ name: "invoice" }],
+    tags: [{ name: "invoice", description: null }],
     customFields: [
       { name: "Status", type: "select", description: null, options: ["paid"], allowNew: false },
     ],
