@@ -1,4 +1,5 @@
 import { generateText, isStepCount, NoOutputGeneratedError, Output } from "ai";
+import { z } from "zod";
 import { logger } from "./logger";
 import { metadataSchema, normalizeMetadata } from "./metadata-output";
 import { resolveModel } from "./model";
@@ -127,8 +128,10 @@ export async function classifyDocument(input: ClassifyInput): Promise<ClassifyRu
     instructions,
     prompt,
     abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+    runtimeContext: { outputSchema: JSON.stringify(z.toJSONSchema(schema)) },
     telemetry: {
       functionId: "classify-document",
+      includeRuntimeContext: { outputSchema: true },
     },
   });
 

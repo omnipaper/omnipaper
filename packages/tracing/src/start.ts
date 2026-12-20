@@ -14,7 +14,7 @@ export function startTracing({ publicKey, secretKey, baseUrl }: StartTracingOpti
     spanProcessors: [new LangfuseSpanProcessor({ publicKey, secretKey, baseUrl })],
   });
   provider.register();
-  registerTelemetry(new OpenTelemetry());
+  registerTelemetry(new OpenTelemetry({ runtimeContext: true }));
 
   return { shutdown: () => provider.shutdown() };
 }
