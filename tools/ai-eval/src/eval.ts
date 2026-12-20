@@ -9,7 +9,7 @@ import { classifyItem, expectedOutputSchema } from "./task";
 const API_KEY_VARIABLES = {
   openai: "OPENAI_API_KEY",
   anthropic: "ANTHROPIC_API_KEY",
-  google: "GOOGLE_GENERATIVE_AI_API_KEY",
+  google: "GEMINI_API_KEY",
   mistral: "MISTRAL_API_KEY",
 } as const;
 
