@@ -67,3 +67,17 @@ export async function getCurrentCatalogDescriptions(
     )
     .orderBy(catalogDescriptions.entryId, desc(catalogDescriptions.createdAt));
 }
+
+// Entries that ever had a description recorded, by a person or the AI. An entry in this list with
+// an empty description was cleared on purpose.
+export async function getCatalogEntryIdsWithHistory(
+  db: Database,
+  params: { organizationId: string },
+) {
+  const rows = await db
+    .selectDistinct({ entryId: catalogDescriptions.entryId })
+    .from(catalogDescriptions)
+    .where(eq(catalogDescriptions.organizationId, params.organizationId));
+
+  return rows.map((row) => row.entryId);
+}

@@ -8,6 +8,8 @@ import { createApp } from "./app";
 import { bootstrapDemoAdmin } from "./demo";
 import { shutdownTracing } from "./instrumentation";
 import { serverLogger } from "./logger";
+import { describeCatalogTask } from "./tasks/describe-catalog";
+import { describeCatalogDispatchTask } from "./tasks/describe-catalog-dispatch";
 import { emailPollTask } from "./tasks/email-poll";
 import { emailPollDispatchTask } from "./tasks/email-poll-dispatch";
 import { ocrExtractTask } from "./tasks/ocr-extract";
@@ -57,10 +59,15 @@ if (env.SERVICES.includes("worker")) {
       "workflow-run": workflowRunTask,
       "email-poll": emailPollTask,
       "email-poll-dispatch": emailPollDispatchTask,
+      "describe-catalog": describeCatalogTask,
+      "describe-catalog-dispatch": describeCatalogDispatchTask,
     },
     // Cron scheduling bypasses the specs in JOB_DEFINITIONS, so maxAttempts must be set inline (?max=1) —
-    // a failed tick shouldn't retry, the next tick 10 minutes later covers it.
-    crontab: "*/10 * * * * email-poll-dispatch ?max=1",
+    // a failed tick shouldn't retry, the next tick covers it. Descriptions are written at 03:00 UTC.
+    crontab: [
+      "*/10 * * * * email-poll-dispatch ?max=1",
+      "0 3 * * * describe-catalog-dispatch ?max=1",
+    ].join("\n"),
   });
 }
 

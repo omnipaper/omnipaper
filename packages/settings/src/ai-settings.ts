@@ -31,6 +31,7 @@ const DEFAULT_PROVIDER: AiProvider = "openai";
 const KEYS = {
   provider: "ai.provider",
   model: "ai.model",
+  autoDescriptions: "ai.autoDescriptions",
 } as const;
 
 function isAiProvider(value: string | null): value is AiProvider {
@@ -64,4 +65,13 @@ export async function getAiRuntimeConfig(): Promise<
   const catalog = getProviderCatalog(await getModelManifest(), provider);
 
   return { ok: true, config: { provider, model: resolveAiModel(catalog, model), apiKey } };
+}
+
+// On unless turned off: nobody writes catalog descriptions by hand, and the classifier needs them.
+export async function getAutoDescriptions(): Promise<boolean> {
+  return (await getSetting(KEYS.autoDescriptions)) !== "false";
+}
+
+export async function setAutoDescriptions(value: boolean): Promise<void> {
+  await setSetting({ key: KEYS.autoDescriptions, value: value ? "true" : "false" });
 }

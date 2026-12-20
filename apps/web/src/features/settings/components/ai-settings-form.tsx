@@ -17,9 +17,11 @@ import { type SubmitEvent, useEffect, useState } from "react";
 import { UnreadableKeyNotice } from "@/features/settings/components/settings-notice";
 import {
   type AiProviderId,
+  aiAutoDescriptionsQuery,
   aiModelUpdatesQuery,
   aiSettingsQuery,
   providerSettingsQuery,
+  useSaveAiAutoDescriptions,
   useSaveAiModelUpdates,
   useSaveAiSettings,
   useTestAiConnection,
@@ -39,6 +41,8 @@ export function AiSettingsForm() {
   const test = useTestAiConnection();
   const modelUpdates = useQuery(aiModelUpdatesQuery());
   const saveModelUpdates = useSaveAiModelUpdates();
+  const autoDescriptions = useQuery(aiAutoDescriptionsQuery());
+  const saveAutoDescriptions = useSaveAiAutoDescriptions();
 
   const [provider, setProvider] = useState<AiProviderId>(() => aiQuery.data?.provider ?? "openai");
   const [model, setModel] = useState<string>(() => aiQuery.data?.model ?? RECOMMENDED_MODEL);
@@ -154,6 +158,21 @@ export function AiSettingsForm() {
             </button>
             {showAdvanced ? (
               <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-col gap-1">
+                    <Label htmlFor="ai-auto-descriptions">Write missing descriptions</Label>
+                    <p className="text-muted-foreground text-xs">
+                      Once a night, the AI describes tags, document types, storage paths and
+                      properties that have no description and at least 3 documents.
+                    </p>
+                  </div>
+                  <Switch
+                    id="ai-auto-descriptions"
+                    checked={autoDescriptions.data?.enabled ?? true}
+                    disabled={autoDescriptions.isPending || saveAutoDescriptions.isPending}
+                    onCheckedChange={(next) => saveAutoDescriptions.mutate(next)}
+                  />
+                </div>
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col gap-1">
                     <Label htmlFor="ai-model-updates">Get new AI models automatically</Label>

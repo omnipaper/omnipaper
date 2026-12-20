@@ -12,7 +12,9 @@ import {
   aiProviderTestSchema,
   aiSettingsSchema,
   getAiSettings,
+  getAutoDescriptions,
   setAiSettings,
+  setAutoDescriptions,
 } from "@omnipaper/settings/ai-settings";
 import {
   getRegistrationSettings,
@@ -226,6 +228,17 @@ const adminSettings = new Hono<{ Variables: Variables }>()
     zValidator("json", z.object({ enabled: z.boolean() }), onValidationError),
     async (c) => {
       await setModelManifestRemoteUpdates(c.req.valid("json").enabled);
+      return c.json({ ok: true });
+    },
+  )
+  .get("/ai/auto-descriptions", async (c) => {
+    return c.json({ enabled: await getAutoDescriptions() });
+  })
+  .put(
+    "/ai/auto-descriptions",
+    zValidator("json", z.object({ enabled: z.boolean() }), onValidationError),
+    async (c) => {
+      await setAutoDescriptions(c.req.valid("json").enabled);
       return c.json({ ok: true });
     },
   )
