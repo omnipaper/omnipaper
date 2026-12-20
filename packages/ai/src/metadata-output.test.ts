@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { metadataSchema, normalizeMetadata } from "./metadata-output";
+import { metadataOutput, normalizeMetadata } from "./metadata-output";
 import type { ClassifyInput } from "./types";
 
 const input: ClassifyInput = {
@@ -23,29 +23,44 @@ const input: ClassifyInput = {
   ocrText: "",
 };
 
-describe("metadataSchema", () => {
-  test("accepts only names from the catalog", () => {
-    const schema = metadataSchema(input);
-    const answer = { documentType: "Invoice", tags: ["invoice"], customFields: [] };
-    expect(schema.safeParse(answer).success).toBe(true);
-    expect(schema.safeParse({ ...answer, documentType: "Receipt" }).success).toBe(false);
-    expect(schema.safeParse({ ...answer, tags: ["made-up"] }).success).toBe(false);
+async function validate(target: ClassifyInput, answer: unknown) {
+  const result = await metadataOutput(target).schema.validate?.(answer);
+  return result?.success ? result.value : null;
+}
+
+describe("metadataOutput", () => {
+  const answer = { documentType: "Invoice", tags: ["invoice"], customFields: [] };
+
+  test("accepts only names from the catalog", async () => {
+    expect(await validate(input, answer)).toEqual(answer);
+    expect(await validate(input, { ...answer, documentType: "Receipt" })).toBeNull();
+    expect(await validate(input, { ...answer, tags: ["made-up"] })).toBeNull();
   });
 
-  test("accepts any tag name when new tags are allowed", () => {
-    const schema = metadataSchema({
-      ...input,
-      fields: { tags: { mode: "apply", allowNew: true } },
+  test("restores the catalog spelling when only the capitalization differs", async () => {
+    const sloppy = {
+      documentType: "INVOICE",
+      tags: ["Invoice"],
+      customFields: [{ field: "status", value: "Paid" }],
+    };
+    expect(await validate(input, sloppy)).toEqual({
+      documentType: "Invoice",
+      tags: ["invoice"],
+      customFields: [{ field: "Status", value: "paid" }],
     });
-    expect(schema.safeParse({ tags: ["made-up"] }).success).toBe(true);
+  });
+
+  test("accepts any tag name when new tags are allowed", async () => {
+    const open = { ...input, fields: { tags: { mode: "apply" as const, allowNew: true } } };
+    expect(await validate(open, { tags: ["made-up"] })).toEqual({ tags: ["made-up"] });
   });
 
   test("leaves out a field that has nothing to pick from", () => {
-    const schema = metadataSchema({
+    const output = metadataOutput({
       ...input,
       candidates: { ...input.candidates, documentTypes: [], tags: [] },
     });
-    expect(Object.keys(schema.shape)).toEqual(["customFields"]);
+    expect(output.fields).toEqual(["customFields"]);
   });
 });
 

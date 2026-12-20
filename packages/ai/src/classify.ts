@@ -1,10 +1,15 @@
-import { generateText, isStepCount, NoOutputGeneratedError, Output } from "ai";
-import { z } from "zod";
+import {
+  generateText,
+  isStepCount,
+  NoObjectGeneratedError,
+  NoOutputGeneratedError,
+  Output,
+} from "ai";
 import { logger } from "./logger";
-import { metadataSchema, normalizeMetadata } from "./metadata-output";
+import { metadataOutput, normalizeMetadata } from "./metadata-output";
 import { resolveModel } from "./model";
 import { readDocumentOcrTool } from "./tools/read-document-ocr";
-import type { ClassifyInput, ClassifyResult, ClassifyRun } from "./types";
+import type { ClassifyInput, ClassifyRun } from "./types";
 
 const OCR_HEAD_CHARS = 12000;
 const MAX_STEPS = 3;
@@ -114,44 +119,45 @@ function buildPrompt(input: ClassifyInput, requested: Set<string>) {
 }
 
 export async function classifyDocument(input: ClassifyInput): Promise<ClassifyRun> {
-  const schema = metadataSchema(input);
-  const { instructions, prompt, truncated } = buildPrompt(
-    input,
-    new Set(Object.keys(schema.shape)),
-  );
+  const output = metadataOutput(input);
+  const { instructions, prompt, truncated } = buildPrompt(input, new Set(output.fields));
 
-  const generated = await generateText({
-    model: resolveModel(input.provider, input.model, input.apiKey),
-    output: Output.object({ schema }),
-    tools: truncated ? { read_document_ocr: readDocumentOcrTool(input.ocrText) } : undefined,
-    stopWhen: isStepCount(MAX_STEPS),
-    instructions,
-    prompt,
-    abortSignal: AbortSignal.timeout(TIMEOUT_MS),
-    runtimeContext: { outputSchema: JSON.stringify(z.toJSONSchema(schema)) },
-    telemetry: {
-      functionId: "classify-document",
-      includeRuntimeContext: { outputSchema: true },
-    },
-  });
-
-  let answer: ClassifyResult | null = null;
   try {
-    answer = generated.output as ClassifyResult;
+    const generated = await generateText({
+      model: resolveModel(input.provider, input.model, input.apiKey),
+      output: Output.object({ schema: output.schema }),
+      tools: truncated ? { read_document_ocr: readDocumentOcrTool(input.ocrText) } : undefined,
+      stopWhen: isStepCount(MAX_STEPS),
+      instructions,
+      prompt,
+      abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+      runtimeContext: { output_schema: JSON.stringify(output.definition) },
+      telemetry: {
+        functionId: "classify-document",
+        includeRuntimeContext: { output_schema: true },
+      },
+    });
+
+    return {
+      result: normalizeMetadata(input, generated.output),
+      outcome: "submitted",
+      usage: {
+        inputTokens: generated.usage.inputTokens ?? null,
+        outputTokens: generated.usage.outputTokens ?? null,
+      },
+      steps: generated.steps.length,
+    };
   } catch (error) {
-    if (!NoOutputGeneratedError.isInstance(error)) {
+    if (!NoObjectGeneratedError.isInstance(error) && !NoOutputGeneratedError.isInstance(error)) {
       throw error;
     }
-    logger.warn("classify-document produced no answer");
-  }
+    logger.warn({ reason: error.message }, "classify-document produced no usable answer");
 
-  return {
-    result: normalizeMetadata(input, answer ?? {}),
-    outcome: answer ? "submitted" : "none",
-    usage: {
-      inputTokens: generated.usage.inputTokens ?? null,
-      outputTokens: generated.usage.outputTokens ?? null,
-    },
-    steps: generated.steps.length,
-  };
+    return {
+      result: normalizeMetadata(input, {}),
+      outcome: "none",
+      usage: { inputTokens: null, outputTokens: null },
+      steps: 0,
+    };
+  }
 }

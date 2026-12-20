@@ -14,7 +14,17 @@ export function startTracing({ publicKey, secretKey, baseUrl }: StartTracingOpti
     spanProcessors: [new LangfuseSpanProcessor({ publicKey, secretKey, baseUrl })],
   });
   provider.register();
-  registerTelemetry(new OpenTelemetry({ runtimeContext: true }));
+  registerTelemetry(
+    new OpenTelemetry({
+      enrichSpan: ({ runtimeContext }) =>
+        Object.fromEntries(
+          Object.entries(runtimeContext ?? {}).map(([key, value]) => [
+            `omnipaper.${key}`,
+            typeof value === "string" ? value : JSON.stringify(value),
+          ]),
+        ),
+    }),
+  );
 
   return { shutdown: () => provider.shutdown() };
 }

@@ -1,3 +1,4 @@
+import { jsonSchema } from "ai";
 import { z } from "zod";
 import type { ClassifyInput, ClassifyResult } from "./types";
 
@@ -9,7 +10,7 @@ function oneOf(names: string[]) {
   return names.length <= MAX_ENUM_OPTIONS ? z.enum(names as [string, ...string[]]) : z.string();
 }
 
-export function metadataSchema(input: ClassifyInput) {
+function metadataSchema(input: ClassifyInput) {
   const { fields, candidates } = input;
   const shape: Record<string, z.ZodType> = {};
 
@@ -45,6 +46,61 @@ export function metadataSchema(input: ClassifyInput) {
   }
 
   return z.object(shape);
+}
+
+// Providers can return a listed name with different capitalization and report no error:
+// https://platform.claude.com/docs/en/build-with-claude/structured-outputs/troubleshooting#an-enum-value-has-different-capitalization
+function restoreCatalogNames(input: ClassifyInput, raw: unknown) {
+  if (typeof raw !== "object" || raw === null) {
+    return raw;
+  }
+  const { candidates } = input;
+  const answer = raw as ClassifyResult;
+  const restore = (names: string[], value: string | null | undefined) =>
+    names.find((name) => name.toLowerCase() === value?.toLowerCase()) ?? value;
+  const fieldNames = candidates.customFields.map((c) => c.name);
+
+  return {
+    ...answer,
+    documentType: restore(
+      candidates.documentTypes.map((t) => t.name),
+      answer.documentType,
+    ),
+    storagePath: restore(
+      candidates.storagePaths.map((p) => p.path),
+      answer.storagePath,
+    ),
+    tags: answer.tags?.map(
+      (tag) =>
+        restore(
+          candidates.tags.map((t) => t.name),
+          tag,
+        ) ?? tag,
+    ),
+    customFields: answer.customFields?.map((entry) => {
+      const field = restore(fieldNames, entry.field) ?? entry.field;
+      const options = candidates.customFields.find((c) => c.name === field)?.options ?? [];
+      return { field, value: restore(options, entry.value) ?? null };
+    }),
+  };
+}
+
+export function metadataOutput(input: ClassifyInput) {
+  const schema = metadataSchema(input);
+  const { $schema: _, ...definition } = z.toJSONSchema(schema);
+
+  return {
+    fields: Object.keys(schema.shape),
+    definition,
+    schema: jsonSchema<ClassifyResult>(definition, {
+      validate: (raw) => {
+        const parsed = schema.safeParse(restoreCatalogNames(input, raw));
+        return parsed.success
+          ? { success: true, value: parsed.data }
+          : { success: false, error: parsed.error };
+      },
+    }),
+  };
 }
 
 export function normalizeMetadata(input: ClassifyInput, raw: ClassifyResult): ClassifyResult {
