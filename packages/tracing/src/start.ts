@@ -16,7 +16,7 @@ export function startTracing({ publicKey, secretKey, baseUrl, environment }: Sta
     spanProcessors: [new LangfuseSpanProcessor({ publicKey, secretKey, baseUrl, environment })],
   });
   provider.register();
-  registerTelemetry(new OpenTelemetry());
+  registerTelemetry(new OpenTelemetry({ runtimeContext: true }));
 
   return { shutdown: () => provider.shutdown() };
 }

@@ -23,7 +23,7 @@ export type ClassifyResult = {
   customFields?: { field: string; value: string | null }[];
 };
 
-export type ClassifyOutcome = "submitted" | "rejected" | "none";
+export type ClassifyOutcome = "submitted" | "none";
 
 export type ClassifyRun = {
   result: ClassifyResult;
