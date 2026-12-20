@@ -12,6 +12,7 @@ import { z } from "zod";
 import { describeFieldSchema, writeFieldDescription } from "../ai/field-description";
 import type { Variables } from "../context";
 import { errors, onValidationError } from "../errors";
+import { recordDescriptionEdit, withDescriptionAuthors } from "../lib/description-history";
 import { requireOrgPermission } from "../middleware";
 import { toTagDto } from "../serializers/tag";
 
@@ -45,7 +46,10 @@ function isUniqueViolation(err: unknown): boolean {
 export const tagsRoutes = new Hono<{ Variables: Variables }>()
   .get("/", async (c) => {
     const organizationId = c.get("organizationId");
-    const tags = await getOrgTags(db, { organizationId });
+    const tags = await withDescriptionAuthors(
+      { organizationId, kind: "tag" },
+      await getOrgTags(db, { organizationId }),
+    );
 
     return c.json({ tags });
   })
@@ -59,6 +63,14 @@ export const tagsRoutes = new Hono<{ Variables: Variables }>()
 
       try {
         const tag = await createTag(db, { organizationId, ...values });
+        await recordDescriptionEdit({
+          organizationId,
+          kind: "tag",
+          entryId: tag.id,
+          previous: null,
+          next: values.description,
+          userId: c.get("user")?.id ?? null,
+        });
 
         return c.json({ tag: toTagDto(tag) }, 201);
       } catch (err) {
@@ -108,16 +120,27 @@ export const tagsRoutes = new Hono<{ Variables: Variables }>()
       const organizationId = c.get("organizationId");
       const id = c.req.param("id");
 
-      if (!(await getOrgTag(db, { organizationId, id }))) {
+      const values = c.req.valid("json");
+      const existing = await getOrgTag(db, { organizationId, id });
+
+      if (!existing) {
         throw errors.notFound("Tag not found");
       }
 
       try {
-        const tag = await updateTag(db, { organizationId, id, ...c.req.valid("json") });
+        const tag = await updateTag(db, { organizationId, id, ...values });
 
         if (!tag) {
           throw errors.notFound("Tag not found");
         }
+        await recordDescriptionEdit({
+          organizationId,
+          kind: "tag",
+          entryId: id,
+          previous: existing.description,
+          next: values.description,
+          userId: c.get("user")?.id ?? null,
+        });
 
         return c.json({ tag: toTagDto(tag) });
       } catch (err) {

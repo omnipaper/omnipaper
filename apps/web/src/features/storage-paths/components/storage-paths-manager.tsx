@@ -28,6 +28,7 @@ import {
   DESCRIPTION_SUGGESTION_DELAY_MS,
 } from "@/components/settings/ai-description-field";
 import { DescribeMissingButton } from "@/components/settings/describe-missing-button";
+import { DescriptionCell } from "@/components/settings/description-cell";
 import { RowActions, TableEmptyRow } from "@/components/settings/settings-table";
 import { AiAssignMaster } from "@/features/ai-assign/components/ai-assign-master";
 import { aiAssignQuery } from "@/features/ai-assign/queries/ai-assign";
@@ -96,7 +97,10 @@ export function StoragePathsManager({ orgId }: { orgId: string }) {
       <TableRow key={storagePath.id}>
         <TableCell className="font-medium font-mono">{storagePath.path}</TableCell>
         <TableCell className="text-muted-foreground">
-          <span className="line-clamp-1">{storagePath.description || "—"}</span>
+          <DescriptionCell
+            description={storagePath.description}
+            author={storagePath.descriptionAuthor}
+          />
         </TableCell>
         {aiEnabled ? (
           <TableCell className="text-center">

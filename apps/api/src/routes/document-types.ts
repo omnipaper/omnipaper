@@ -12,6 +12,7 @@ import { z } from "zod";
 import { describeFieldSchema, writeFieldDescription } from "../ai/field-description";
 import type { Variables } from "../context";
 import { errors, onValidationError } from "../errors";
+import { recordDescriptionEdit, withDescriptionAuthors } from "../lib/description-history";
 import { requireOrgPermission } from "../middleware";
 import { toDocumentTypeDto } from "../serializers/document-type";
 
@@ -41,7 +42,10 @@ function isUniqueViolation(err: unknown): boolean {
 export const documentTypesRoutes = new Hono<{ Variables: Variables }>()
   .get("/", async (c) => {
     const organizationId = c.get("organizationId");
-    const documentTypes = await getOrgDocumentTypes(db, { organizationId });
+    const documentTypes = await withDescriptionAuthors(
+      { organizationId, kind: "documentType" },
+      await getOrgDocumentTypes(db, { organizationId }),
+    );
 
     return c.json({ documentTypes });
   })
@@ -55,6 +59,14 @@ export const documentTypesRoutes = new Hono<{ Variables: Variables }>()
 
       try {
         const documentType = await createDocumentType(db, { organizationId, ...values });
+        await recordDescriptionEdit({
+          organizationId,
+          kind: "documentType",
+          entryId: documentType.id,
+          previous: null,
+          next: values.description,
+          userId: c.get("user")?.id ?? null,
+        });
 
         return c.json({ documentType: toDocumentTypeDto(documentType) }, 201);
       } catch (err) {
@@ -107,20 +119,27 @@ export const documentTypesRoutes = new Hono<{ Variables: Variables }>()
       const organizationId = c.get("organizationId");
       const id = c.req.param("id");
 
-      if (!(await getOrgDocumentType(db, { organizationId, id }))) {
+      const values = c.req.valid("json");
+      const existing = await getOrgDocumentType(db, { organizationId, id });
+
+      if (!existing) {
         throw errors.notFound("Document type not found");
       }
 
       try {
-        const documentType = await updateDocumentType(db, {
-          organizationId,
-          id,
-          ...c.req.valid("json"),
-        });
+        const documentType = await updateDocumentType(db, { organizationId, id, ...values });
 
         if (!documentType) {
           throw errors.notFound("Document type not found");
         }
+        await recordDescriptionEdit({
+          organizationId,
+          kind: "documentType",
+          entryId: id,
+          previous: existing.description,
+          next: values.description,
+          userId: c.get("user")?.id ?? null,
+        });
 
         return c.json({ documentType: toDocumentTypeDto(documentType) });
       } catch (err) {

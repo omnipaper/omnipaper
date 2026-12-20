@@ -1,3 +1,8 @@
+import {
+  CATALOG_KINDS,
+  DESCRIPTION_AUTHORS,
+  DESCRIPTION_STATUSES,
+} from "@omnipaper/shared/catalog-descriptions";
 import { FIELD_SOURCES, type FieldChangeValue } from "@omnipaper/shared/field-changes";
 import type { SavedViewState } from "@omnipaper/shared/saved-views";
 import type { AiSuggestionValue } from "@omnipaper/shared/workflows/ai-assign";
@@ -96,6 +101,12 @@ export const fieldSourceEnum = pgEnum("field_source", FIELD_SOURCES);
 
 // "partial": the model never produced a valid submission and only the valid parts were used.
 // "no_result": the model submitted nothing.
+export const catalogKindEnum = pgEnum("catalog_kind", CATALOG_KINDS);
+
+export const descriptionAuthorEnum = pgEnum("description_author", DESCRIPTION_AUTHORS);
+
+export const descriptionStatusEnum = pgEnum("description_status", DESCRIPTION_STATUSES);
+
 export const aiRunStatusEnum = pgEnum("ai_run_status", [
   "succeeded",
   "partial",
@@ -604,6 +615,30 @@ export const documentFieldChanges = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("document_field_changes_doc_field_idx").on(t.documentId, t.field, t.createdAt)],
+);
+
+// Append-only history of every description a catalog entry had or was offered. `entryId` has no
+// foreign key because it points at one of four tables; rows outlive a deleted entry.
+export const catalogDescriptions = pgTable(
+  "catalog_descriptions",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => createId("cdesc")),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    kind: catalogKindEnum("kind").notNull(),
+    entryId: text("entry_id").notNull(),
+    text: text("text"),
+    author: descriptionAuthorEnum("author").notNull(),
+    status: descriptionStatusEnum("status").notNull().default("applied"),
+    // How many documents the entry had when this was written; later growth decides a refresh.
+    documentCount: integer("document_count").notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("catalog_descriptions_entry_idx").on(t.kind, t.entryId, t.createdAt)],
 );
 
 export type DocumentType = typeof documentTypes.$inferSelect;
