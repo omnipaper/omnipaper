@@ -12,6 +12,7 @@ export const settingsKeys = {
   ocr: () => [...settingsKeys.all, "ocr"] as const,
   ai: () => [...settingsKeys.all, "ai"] as const,
   aiModelUpdates: () => [...settingsKeys.all, "ai-model-updates"] as const,
+  aiAutoDescriptions: () => [...settingsKeys.all, "ai-auto-descriptions"] as const,
   providers: () => [...settingsKeys.all, "providers"] as const,
   registration: () => [...settingsKeys.all, "registration"] as const,
   telemetry: () => [...settingsKeys.all, "telemetry"] as const,
@@ -306,6 +307,39 @@ export function aiModelUpdatesQuery() {
         throw new Error("Failed to load model list settings");
       }
       return res.json();
+    },
+  });
+}
+
+export function aiAutoDescriptionsQuery() {
+  return queryOptions({
+    queryKey: settingsKeys.aiAutoDescriptions(),
+    queryFn: async () => {
+      const res = await api.settings.ai["auto-descriptions"].$get();
+      if (!res.ok) {
+        throw new Error("Failed to load description settings");
+      }
+      return res.json();
+    },
+  });
+}
+
+export function useSaveAiAutoDescriptions() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const res = await api.settings.ai["auto-descriptions"].$put({ json: { enabled } });
+      if (!res.ok) {
+        throw new Error("Failed to update description settings");
+      }
+      return res.json();
+    },
+    onSuccess: (_data, enabled) => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.aiAutoDescriptions() });
+      toast.success(enabled ? "Automatic descriptions enabled" : "Automatic descriptions disabled");
+    },
+    onError: () => {
+      toast.error("Save failed");
     },
   });
 }

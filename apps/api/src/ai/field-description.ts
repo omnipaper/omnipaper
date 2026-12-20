@@ -1,6 +1,9 @@
 import { resolveModel } from "@omnipaper/ai/model";
 import { db } from "@omnipaper/database/client";
-import { getCatalogExampleDocuments } from "@omnipaper/database/queries/catalog-examples";
+import {
+  getCatalogExampleDocuments,
+  getCustomPropertyExampleValues,
+} from "@omnipaper/database/queries/catalog-examples";
 import { getAiRuntimeConfig } from "@omnipaper/settings/ai-settings";
 import { generateText } from "ai";
 import { z } from "zod";
@@ -39,7 +42,15 @@ export async function writeFieldDescription(input: {
   }
   const { config } = runtime;
 
-  // Custom properties are described by name and type; their documents say little about the field.
+  // A custom property is shown its own values; the documents around them say little about it.
+  const values =
+    input.id && input.kind === "customProperty"
+      ? await getCustomPropertyExampleValues(db, { definitionId: input.id, limit: MAX_EXAMPLES })
+      : [];
+  const details =
+    values.length > 0
+      ? [input.details, `Example values: ${values.join("; ")}`].filter(Boolean).join("\n")
+      : input.details;
   const examples =
     input.id && input.kind !== "customProperty"
       ? await getCatalogExampleDocuments(db, {
@@ -50,7 +61,11 @@ export async function writeFieldDescription(input: {
         })
       : [];
 
-  const { instructions, prompt } = buildFieldDescriptionPrompt({ ...input, examples });
+  const { instructions, prompt } = buildFieldDescriptionPrompt({
+    ...input,
+    details,
+    examples,
+  });
   const { value } = await withAiRun(
     { organizationId: input.organizationId, feature: "field-description", config },
     async () => {

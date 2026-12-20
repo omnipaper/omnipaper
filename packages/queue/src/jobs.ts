@@ -44,6 +44,16 @@ export const JOB_DEFINITIONS = {
     schema: z.object({ accountId: z.string().min(1) }),
     spec: { maxAttempts: 3, queueName: "email" },
   },
+  // Nightly cron fan-out, one describe-catalog per organization. Neither retries: the next night
+  // picks up whatever is still missing.
+  "describe-catalog-dispatch": {
+    schema: z.object({}),
+    spec: { maxAttempts: 1 },
+  },
+  "describe-catalog": {
+    schema: z.object({ organizationId: z.string().min(1) }),
+    spec: { maxAttempts: 1, queueName: "ai" },
+  },
 } satisfies Record<string, JobDefinition>;
 
 export type JobName = keyof typeof JOB_DEFINITIONS;

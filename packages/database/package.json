@@ -19,6 +19,7 @@
     "./queries/documents": "./src/queries/documents.ts",
     "./queries/email-ingest": "./src/queries/email-ingest.ts",
     "./queries/invitations": "./src/queries/invitations.ts",
+    "./queries/organizations": "./src/queries/organizations.ts",
     "./queries/members": "./src/queries/members.ts",
     "./queries/saved-views": "./src/queries/saved-views.ts",
     "./queries/settings": "./src/queries/settings.ts",
