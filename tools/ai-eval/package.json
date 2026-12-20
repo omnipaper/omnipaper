@@ -1,0 +1,21 @@
+{
+  "name": "@omnipaper/ai-eval",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "eval": "bun --env-file=../../.env.local src/eval.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@langfuse/client": "6.2.0",
+    "@omnipaper/ai": "workspace:*",
+    "@omnipaper/shared": "workspace:*",
+    "@omnipaper/tracing": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}

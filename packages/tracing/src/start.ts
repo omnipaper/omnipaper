@@ -7,11 +7,13 @@ type StartTracingOptions = {
   publicKey: string;
   secretKey?: string;
   baseUrl?: string;
+  // Langfuse environment label, to keep e.g. evaluation runs apart from production traces.
+  environment?: string;
 };
 
-export function startTracing({ publicKey, secretKey, baseUrl }: StartTracingOptions) {
+export function startTracing({ publicKey, secretKey, baseUrl, environment }: StartTracingOptions) {
   const provider = new NodeTracerProvider({
-    spanProcessors: [new LangfuseSpanProcessor({ publicKey, secretKey, baseUrl })],
+    spanProcessors: [new LangfuseSpanProcessor({ publicKey, secretKey, baseUrl, environment })],
   });
   provider.register();
   registerTelemetry(new OpenTelemetry());
