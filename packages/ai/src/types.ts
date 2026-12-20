@@ -4,7 +4,7 @@ import type { AiProvider } from "./model";
 export type ClassifyCandidates = {
   documentTypes: { name: string; description: string | null }[];
   storagePaths: { path: string; description: string | null }[];
-  tags: { name: string }[];
+  tags: { name: string; description: string | null }[];
   customFields: {
     name: string;
     type: string;
