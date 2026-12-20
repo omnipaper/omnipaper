@@ -180,11 +180,11 @@ export function tagDescriptionQuery({ orgId, ...input }: DescribeTagInput & { or
 export async function saveTagDescription(
   orgId: string,
   id: string,
-  description: string,
+  patch: { description: string; descriptionAuthor: "human" | "ai" },
 ): Promise<void> {
   const res = await api.orgs[":orgId"].tags[":id"].$patch({
     param: { orgId, id },
-    json: { description },
+    json: patch,
   });
   if (!res.ok) {
     throw new Error(await readApiError(res, "Failed to save description"));

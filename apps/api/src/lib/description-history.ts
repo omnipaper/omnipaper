@@ -3,7 +3,7 @@ import {
   createCatalogDescription,
   getCurrentCatalogDescriptions,
 } from "@omnipaper/database/queries/catalog-descriptions";
-import type { CatalogKind } from "@omnipaper/shared/catalog-descriptions";
+import type { CatalogKind, DescriptionAuthor } from "@omnipaper/shared/catalog-descriptions";
 
 type DescriptionEdit = {
   organizationId: string;
@@ -12,10 +12,12 @@ type DescriptionEdit = {
   previous: string | null;
   // Undefined when the request did not touch the description.
   next: string | null | undefined;
+  // "ai" when the user saved the AI's text as it was; they still approved it, so userId is set.
+  author?: DescriptionAuthor;
   userId: string | null;
 };
 
-// Records a description a person saved in settings, so later steps know who wrote it and when.
+// Records a description saved in settings, so later steps know who wrote it and when.
 export async function recordDescriptionEdit(edit: DescriptionEdit) {
   if (edit.next === undefined) {
     return;
@@ -30,7 +32,7 @@ export async function recordDescriptionEdit(edit: DescriptionEdit) {
     kind: edit.kind,
     entryId: edit.entryId,
     text,
-    author: "human",
+    author: edit.author ?? "human",
     createdBy: edit.userId,
   });
 }

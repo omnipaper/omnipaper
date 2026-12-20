@@ -115,6 +115,15 @@ export function StoragePathsManager({ orgId }: { orgId: string }) {
         ) : null}
         <TableCell className="text-right">
           <RowActions
+            refreshDescription={{
+              label: storagePath.path,
+              current: storagePath.description,
+              describe: () =>
+                describeStoragePath(orgId, { id: storagePath.id, name: storagePath.path }),
+              save: (patch) => saveStoragePathDescription(orgId, storagePath.id, patch),
+              onSaved: () =>
+                queryClient.invalidateQueries({ queryKey: storagePathKeys.lists(orgId) }),
+            }}
             onEdit={() => openEdit(storagePath)}
             onDelete={() => deleteStoragePath.mutate(storagePath.id)}
             disabled={deleteStoragePath.isPending}
@@ -152,7 +161,7 @@ export function StoragePathsManager({ orgId }: { orgId: string }) {
             descriptionKey={(item) =>
               storagePathDescriptionQuery({ orgId, id: item.id, name: item.label }).queryKey
             }
-            save={(item, description) => saveStoragePathDescription(orgId, item.id, description)}
+            save={(item, patch) => saveStoragePathDescription(orgId, item.id, patch)}
             onSaved={() =>
               queryClient.invalidateQueries({ queryKey: storagePathKeys.lists(orgId) })
             }

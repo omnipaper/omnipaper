@@ -187,11 +187,11 @@ export function storagePathDescriptionQuery({
 export async function saveStoragePathDescription(
   orgId: string,
   id: string,
-  description: string,
+  patch: { description: string; descriptionAuthor: "human" | "ai" },
 ): Promise<void> {
   const res = await api.orgs[":orgId"]["storage-paths"][":id"].$patch({
     param: { orgId, id },
-    json: { description },
+    json: patch,
   });
   if (!res.ok) {
     throw new Error(await readApiError(res, "Failed to save description"));

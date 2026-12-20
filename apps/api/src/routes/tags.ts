@@ -7,6 +7,7 @@ import {
   getOrgTags,
   updateTag,
 } from "@omnipaper/database/queries/tags";
+import { DESCRIPTION_AUTHORS } from "@omnipaper/shared/catalog-descriptions";
 import { Hono } from "hono";
 import { z } from "zod";
 import { describeFieldSchema, writeFieldDescription } from "../ai/field-description";
@@ -29,6 +30,7 @@ const updateTagSchema = z.object({
   name: z.string().trim().min(1).max(50).optional(),
   color: hexColor.optional(),
   description: z.string().trim().max(500).nullable().optional(),
+  descriptionAuthor: z.enum(DESCRIPTION_AUTHORS).optional(),
   aiEligible: z.boolean().optional(),
 });
 
@@ -139,6 +141,7 @@ export const tagsRoutes = new Hono<{ Variables: Variables }>()
           entryId: id,
           previous: existing.description,
           next: values.description,
+          author: values.descriptionAuthor,
           userId: c.get("user")?.id ?? null,
         });
 

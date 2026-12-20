@@ -131,6 +131,13 @@ export function TagsManager({ orgId }: { orgId: string }) {
         ) : null}
         <TableCell className="text-right">
           <RowActions
+            refreshDescription={{
+              label: tag.name,
+              current: tag.description,
+              describe: () => describeTag(orgId, { id: tag.id, name: tag.name }),
+              save: (patch) => saveTagDescription(orgId, tag.id, patch),
+              onSaved: () => queryClient.invalidateQueries({ queryKey: tagKeys.lists(orgId) }),
+            }}
             onEdit={() => openEdit(tag)}
             onDelete={() => deleteTag.mutate(tag.id)}
             disabled={deleteTag.isPending}
@@ -168,7 +175,7 @@ export function TagsManager({ orgId }: { orgId: string }) {
             descriptionKey={(item) =>
               tagDescriptionQuery({ orgId, id: item.id, name: item.label }).queryKey
             }
-            save={(item, description) => saveTagDescription(orgId, item.id, description)}
+            save={(item, patch) => saveTagDescription(orgId, item.id, patch)}
             onSaved={() => queryClient.invalidateQueries({ queryKey: tagKeys.lists(orgId) })}
           />
           <Button onClick={openCreate}>

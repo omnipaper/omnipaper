@@ -189,11 +189,11 @@ export function documentTypeDescriptionQuery({
 export async function saveDocumentTypeDescription(
   orgId: string,
   id: string,
-  description: string,
+  patch: { description: string; descriptionAuthor: "human" | "ai" },
 ): Promise<void> {
   const res = await api.orgs[":orgId"]["document-types"][":id"].$patch({
     param: { orgId, id },
-    json: { description },
+    json: patch,
   });
   if (!res.ok) {
     throw new Error(await readApiError(res, "Failed to save description"));

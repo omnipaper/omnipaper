@@ -108,6 +108,14 @@ export function DocumentTypesManager({ orgId }: { orgId: string }) {
         ) : null}
         <TableCell className="text-right">
           <RowActions
+            refreshDescription={{
+              label: type.name,
+              current: type.description,
+              describe: () => describeDocumentType(orgId, { id: type.id, name: type.name }),
+              save: (patch) => saveDocumentTypeDescription(orgId, type.id, patch),
+              onSaved: () =>
+                queryClient.invalidateQueries({ queryKey: documentTypeKeys.lists(orgId) }),
+            }}
             onEdit={() => openEdit(type)}
             onDelete={() => deleteDocumentType.mutate(type.id)}
             disabled={deleteDocumentType.isPending}
@@ -145,7 +153,7 @@ export function DocumentTypesManager({ orgId }: { orgId: string }) {
             descriptionKey={(item) =>
               documentTypeDescriptionQuery({ orgId, id: item.id, name: item.label }).queryKey
             }
-            save={(item, description) => saveDocumentTypeDescription(orgId, item.id, description)}
+            save={(item, patch) => saveDocumentTypeDescription(orgId, item.id, patch)}
             onSaved={() =>
               queryClient.invalidateQueries({ queryKey: documentTypeKeys.lists(orgId) })
             }
