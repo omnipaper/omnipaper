@@ -13,6 +13,7 @@ import { useMutation, useQueries } from "@tanstack/react-query";
 import { Loader2Icon, SparklesIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import type { DescriptionPatch } from "@/components/settings/refresh-description-dialog";
 
 // One run handles this many entries, so a large catalog does not fire dozens of model calls at
 // once. The button stays for the rest.
@@ -27,7 +28,7 @@ type DescribeMissingProps = {
   describe: (item: DescribableItem) => Promise<string>;
   // Cache key for an entry's suggestion, shared with the form so neither asks twice.
   descriptionKey: (item: DescribableItem) => readonly unknown[];
-  save: (item: DescribableItem, description: string) => Promise<void>;
+  save: (item: DescribableItem, patch: DescriptionPatch) => Promise<void>;
   onSaved: () => void;
 };
 
@@ -84,6 +85,7 @@ function DescribeMissingBody({
       return {
         item,
         text: edits[item.id] ?? result?.data ?? "",
+        isEdited: edits[item.id] !== undefined && edits[item.id] !== result?.data,
         isWriting: result?.isPending ?? true,
         error: result?.error?.message,
       };
@@ -95,7 +97,10 @@ function DescribeMissingBody({
   const saveAll = useMutation({
     mutationFn: async () => {
       for (const row of ready) {
-        await save(row.item, row.text.trim());
+        await save(row.item, {
+          description: row.text.trim(),
+          descriptionAuthor: row.isEdited ? "human" : "ai",
+        });
       }
       return ready.length;
     },

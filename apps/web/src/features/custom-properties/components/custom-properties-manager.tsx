@@ -174,6 +174,18 @@ export function CustomPropertiesManager({ orgId }: { orgId: string }) {
         </TableCell>
         <TableCell className="text-right">
           <RowActions
+            refreshDescription={{
+              label: definition.name,
+              current: definition.description,
+              describe: () =>
+                describeProperty(
+                  orgId,
+                  propertyDescribeInput({ id: definition.id, label: definition.name }),
+                ),
+              save: (patch) => savePropertyDescription(orgId, definition.id, patch),
+              onSaved: () =>
+                queryClient.invalidateQueries({ queryKey: customPropertyKeys.lists(orgId) }),
+            }}
             onEdit={() => openEdit(definition.id)}
             onDelete={() => deleteDefinition.mutate(definition.id)}
             disabled={deleteDefinition.isPending}
@@ -213,7 +225,7 @@ export function CustomPropertiesManager({ orgId }: { orgId: string }) {
             descriptionKey={(item) =>
               propertyDescriptionQuery({ orgId, ...propertyDescribeInput(item) }).queryKey
             }
-            save={(item, description) => savePropertyDescription(orgId, item.id, description)}
+            save={(item, patch) => savePropertyDescription(orgId, item.id, patch)}
             onSaved={() =>
               queryClient.invalidateQueries({ queryKey: customPropertyKeys.lists(orgId) })
             }

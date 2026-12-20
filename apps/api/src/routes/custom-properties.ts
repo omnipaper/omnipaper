@@ -10,6 +10,7 @@ import {
   updatePropertyDefinition,
 } from "@omnipaper/database/queries/custom-properties";
 import { customPropertyTypeEnum } from "@omnipaper/database/schema";
+import { DESCRIPTION_AUTHORS } from "@omnipaper/shared/catalog-descriptions";
 import { Hono } from "hono";
 import { z } from "zod";
 import { describeFieldSchema, writeFieldDescription } from "../ai/field-description";
@@ -38,6 +39,7 @@ const createDefinitionSchema = z.object({
 const updateDefinitionSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   description: z.string().trim().max(500).nullable().optional(),
+  descriptionAuthor: z.enum(DESCRIPTION_AUTHORS).optional(),
 });
 
 // drizzle wraps the pg error, so the 23505 code can sit on `.cause` rather than `.code`.
@@ -172,6 +174,7 @@ export const customPropertiesRoutes = new Hono<{ Variables: Variables }>()
           entryId: id,
           previous: existing.definition.description,
           next: values.description,
+          author: values.descriptionAuthor,
           userId: c.get("user")?.id ?? null,
         });
 

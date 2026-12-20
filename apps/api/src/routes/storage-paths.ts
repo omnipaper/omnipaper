@@ -7,6 +7,7 @@ import {
   getOrgStoragePaths,
   updateStoragePath,
 } from "@omnipaper/database/queries/storage-paths";
+import { DESCRIPTION_AUTHORS } from "@omnipaper/shared/catalog-descriptions";
 import { isValidStoragePath, normalizeStoragePath } from "@omnipaper/shared/storage-paths";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -31,6 +32,7 @@ const createStoragePathSchema = z.object({
 const updateStoragePathSchema = z.object({
   path: pathValue.optional(),
   description: z.string().trim().max(500).nullable().optional(),
+  descriptionAuthor: z.enum(DESCRIPTION_AUTHORS).optional(),
   aiEligible: z.boolean().optional(),
 });
 
@@ -146,6 +148,7 @@ export const storagePathsRoutes = new Hono<{ Variables: Variables }>()
           entryId: id,
           previous: existing.description,
           next: values.description,
+          author: values.descriptionAuthor,
           userId: c.get("user")?.id ?? null,
         });
 

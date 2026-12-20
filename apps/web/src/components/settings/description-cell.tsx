@@ -25,7 +25,8 @@ export function DescriptionCell({ description, author }: DescriptionCellProps) {
       {author ? (
         <span className="flex items-center gap-1 text-muted-foreground/70 text-xs">
           {author.author === "ai" ? <SparklesIcon className="size-3" /> : null}
-          {author.author === "ai" ? "AI" : (author.name ?? "Someone")} ·{" "}
+          {author.author === "human" ? (author.name ?? "Someone") : "AI"}
+          {author.author === "ai" && author.name ? ` · approved by ${author.name}` : ""} ·{" "}
           {formatRelativeDay(author.writtenAt)}
         </span>
       ) : null}
