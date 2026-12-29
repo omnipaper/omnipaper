@@ -53,6 +53,7 @@ import { AiIcon } from "@/components/ai-icon";
 import { signOut } from "@/features/auth/auth-client";
 import { DemoBanner } from "@/features/auth/components/demo-banner";
 import { sessionKeys, sessionQueryOptions } from "@/features/auth/queries/session";
+import { ProposalCount } from "@/features/catalog-descriptions/components/proposal-count";
 import { DocumentSearchInput } from "@/features/documents/components/document-search-input";
 import { GlobalDropArea } from "@/features/documents/components/global-drop-area";
 import { UploadButton } from "@/features/documents/components/upload-button";
@@ -193,6 +194,7 @@ function OrgLayout() {
                             <span>Tags</span>
                           </Link>
                         </SidebarMenuButton>
+                        <ProposalCount orgId={orgId} kind="tag" />
                       </SidebarMenuItem>
                       <SidebarMenuItem>
                         <SidebarMenuButton
@@ -207,6 +209,7 @@ function OrgLayout() {
                             <span>Custom properties</span>
                           </Link>
                         </SidebarMenuButton>
+                        <ProposalCount orgId={orgId} kind="customProperty" />
                       </SidebarMenuItem>
                       <SidebarMenuItem>
                         <SidebarMenuButton
@@ -221,6 +224,7 @@ function OrgLayout() {
                             <span>Document types</span>
                           </Link>
                         </SidebarMenuButton>
+                        <ProposalCount orgId={orgId} kind="documentType" />
                       </SidebarMenuItem>
                       <SidebarMenuItem>
                         <SidebarMenuButton
@@ -235,6 +239,7 @@ function OrgLayout() {
                             <span>Storage paths</span>
                           </Link>
                         </SidebarMenuButton>
+                        <ProposalCount orgId={orgId} kind="storagePath" />
                       </SidebarMenuItem>
                       <SidebarMenuItem>
                         <SidebarMenuButton asChild isActive={pathname === `${settingsBase}/email`}>

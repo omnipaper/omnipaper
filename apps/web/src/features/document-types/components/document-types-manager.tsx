@@ -95,7 +95,12 @@ export function DocumentTypesManager({ orgId }: { orgId: string }) {
       <TableRow key={type.id}>
         <TableCell className="font-medium">{type.name}</TableCell>
         <TableCell className="text-muted-foreground">
-          <DescriptionCell description={type.description} author={type.descriptionAuthor} />
+          <DescriptionCell
+            orgId={orgId}
+            description={type.description}
+            author={type.descriptionAuthor}
+            proposal={type.descriptionProposal}
+          />
         </TableCell>
         {aiEnabled ? (
           <TableCell className="text-center">

@@ -1,0 +1,1 @@
+ALTER TYPE "public"."description_status" ADD VALUE 'unchanged';

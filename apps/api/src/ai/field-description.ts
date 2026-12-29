@@ -5,13 +5,15 @@ import {
   getCustomPropertyExampleValues,
 } from "@omnipaper/database/queries/catalog-examples";
 import { getAiRuntimeConfig } from "@omnipaper/settings/ai-settings";
-import { generateText } from "ai";
+import { generateText, Output } from "ai";
 import { z } from "zod";
 import { errors } from "../errors";
 import { withAiRun } from "./ai-run";
 import {
+  buildDescriptionReviewPrompt,
   buildFieldDescriptionPrompt,
   cleanFieldDescription,
+  type DescriptionReview,
   type FieldKind,
   type FieldSibling,
 } from "./field-description-prompt";
@@ -27,7 +29,7 @@ export const describeFieldSchema = z.object({
 const TIMEOUT_MS = 30_000;
 const MAX_EXAMPLES = 8;
 
-export async function writeFieldDescription(input: {
+type DescribedField = {
   organizationId: string;
   kind: FieldKind;
   id?: string;
@@ -35,14 +37,16 @@ export async function writeFieldDescription(input: {
   description?: string;
   details?: string;
   siblings: FieldSibling[];
-}): Promise<string> {
+};
+
+// What the model is shown about an entry: for a custom property its own values, because the
+// documents around them say little about it; for the rest, documents filed under the entry.
+async function gatherFieldEvidence(input: DescribedField) {
   const runtime = await getAiRuntimeConfig();
   if (!runtime.ok) {
     throw errors.conflict("ai_not_configured", runtime.detail);
   }
-  const { config } = runtime;
 
-  // A custom property is shown its own values; the documents around them say little about it.
   const values =
     input.id && input.kind === "customProperty"
       ? await getCustomPropertyExampleValues(db, { definitionId: input.id, limit: MAX_EXAMPLES })
@@ -61,11 +65,12 @@ export async function writeFieldDescription(input: {
         })
       : [];
 
-  const { instructions, prompt } = buildFieldDescriptionPrompt({
-    ...input,
-    details,
-    examples,
-  });
+  return { config: runtime.config, field: { ...input, details, examples } };
+}
+
+export async function writeFieldDescription(input: DescribedField): Promise<string> {
+  const { config, field } = await gatherFieldEvidence(input);
+  const { instructions, prompt } = buildFieldDescriptionPrompt(field);
   const { value } = await withAiRun(
     { organizationId: input.organizationId, feature: "field-description", config },
     async () => {
@@ -81,6 +86,47 @@ export async function writeFieldDescription(input: {
         value: text,
         status: text ? ("succeeded" as const) : ("no_result" as const),
         result: { kind: input.kind, name: input.name, text },
+        usage: {
+          inputTokens: generated.usage.inputTokens ?? null,
+          outputTokens: generated.usage.outputTokens ?? null,
+        },
+        steps: generated.steps.length,
+      };
+    },
+  );
+
+  return value;
+}
+
+const reviewSchema = z.object({ keep: z.boolean(), description: z.string().nullable() });
+
+// Checks a description against the documents the entry has now. Returns the rewrite, or null
+// when the description should stay.
+export async function reviewFieldDescription(
+  input: DescribedField,
+  review: DescriptionReview,
+): Promise<string | null> {
+  const { config, field } = await gatherFieldEvidence(input);
+  const { instructions, prompt } = buildDescriptionReviewPrompt(field, review);
+  const { value } = await withAiRun(
+    { organizationId: input.organizationId, feature: "field-description-review", config },
+    async () => {
+      const generated = await generateText({
+        model: resolveModel(config.provider, config.model, config.apiKey),
+        output: Output.object({ schema: reviewSchema }),
+        instructions,
+        prompt,
+        abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+        telemetry: { functionId: "field-description-review" },
+      });
+      const text = generated.output.keep
+        ? ""
+        : cleanFieldDescription(generated.output.description ?? "");
+      const rewrite = text && text !== review.current ? text : null;
+      return {
+        value: rewrite,
+        status: "succeeded" as const,
+        result: { kind: input.kind, name: input.name, rewrite },
         usage: {
           inputTokens: generated.usage.inputTokens ?? null,
           outputTokens: generated.usage.outputTokens ?? null,

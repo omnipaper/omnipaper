@@ -1,7 +1,9 @@
 import { db } from "@omnipaper/database/client";
 import {
   createCatalogDescription,
+  getCatalogDescriptionProposals,
   getCurrentCatalogDescriptions,
+  resolveCatalogDescriptionProposals,
 } from "@omnipaper/database/queries/catalog-descriptions";
 import type { CatalogKind, DescriptionAuthor } from "@omnipaper/shared/catalog-descriptions";
 
@@ -27,10 +29,11 @@ export async function recordDescriptionEdit(edit: DescriptionEdit) {
     return;
   }
 
+  const entry = { organizationId: edit.organizationId, kind: edit.kind, entryId: edit.entryId };
+  // A proposal was written against the old text, so a newer edit makes it obsolete.
+  await resolveCatalogDescriptionProposals(db, { ...entry, status: "rejected", resolvedBy: null });
   await createCatalogDescription(db, {
-    organizationId: edit.organizationId,
-    kind: edit.kind,
-    entryId: edit.entryId,
+    ...entry,
     text,
     author: edit.author ?? "human",
     createdBy: edit.userId,
@@ -43,6 +46,8 @@ export async function withDescriptionAuthors<Entry extends { id: string }>(
 ) {
   const current = await getCurrentCatalogDescriptions(db, scope);
   const byEntry = new Map(current.map((row) => [row.entryId, row]));
+  const proposals = await getCatalogDescriptionProposals(db, scope);
+  const proposalByEntry = new Map(proposals.map((row) => [row.entryId, row]));
 
   return entries.map((entry) => {
     const row = byEntry.get(entry.id);
@@ -52,6 +57,7 @@ export async function withDescriptionAuthors<Entry extends { id: string }>(
       descriptionAuthor: row
         ? { author: row.author, name: row.authorName, writtenAt: row.createdAt }
         : null,
+      descriptionProposal: proposalByEntry.get(entry.id) ?? null,
     };
   });
 }
