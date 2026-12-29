@@ -11,6 +11,7 @@ import { CLIENT_IP_HEADER, createTrustedProxies, resolveClientIp } from "./lib/c
 import { httpLogger } from "./logger";
 import { loadSession, requestLogger, requireAuth, requireOrganization } from "./middleware";
 import { aiAssignRoutes } from "./routes/ai-assign";
+import { catalogDescriptionsRoutes } from "./routes/catalog-descriptions";
 import { customPropertiesRoutes } from "./routes/custom-properties";
 import { documentTypesRoutes } from "./routes/document-types";
 import { documentsRoutes } from "./routes/documents";
@@ -49,6 +50,7 @@ export function createApp() {
     .route("/saved-views", savedViewsRoutes)
     .route("/tags", tagsRoutes)
     .route("/custom-properties", customPropertiesRoutes)
+    .route("/catalog-descriptions", catalogDescriptionsRoutes)
     .route("/workflows", workflowsRoutes)
     .route("/ai-assign", aiAssignRoutes)
     .route("/email-ingest", emailIngestRoutes);

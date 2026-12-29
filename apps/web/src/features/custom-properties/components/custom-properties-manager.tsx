@@ -152,8 +152,10 @@ export function CustomPropertiesManager({ orgId }: { orgId: string }) {
         </TableCell>
         <TableCell className="text-muted-foreground">
           <DescriptionCell
+            orgId={orgId}
             description={definition.description}
             author={definition.descriptionAuthor}
+            proposal={definition.descriptionProposal}
           />
         </TableCell>
         <TableCell className="text-right text-muted-foreground tabular-nums">

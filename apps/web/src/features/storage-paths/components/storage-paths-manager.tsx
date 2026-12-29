@@ -98,8 +98,10 @@ export function StoragePathsManager({ orgId }: { orgId: string }) {
         <TableCell className="font-medium font-mono">{storagePath.path}</TableCell>
         <TableCell className="text-muted-foreground">
           <DescriptionCell
+            orgId={orgId}
             description={storagePath.description}
             author={storagePath.descriptionAuthor}
+            proposal={storagePath.descriptionProposal}
           />
         </TableCell>
         {aiEnabled ? (

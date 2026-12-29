@@ -641,6 +641,8 @@ export const catalogDescriptions = pgTable(
   (t) => [index("catalog_descriptions_entry_idx").on(t.kind, t.entryId, t.createdAt)],
 );
 
+export type CatalogDescription = typeof catalogDescriptions.$inferSelect;
+
 export type DocumentType = typeof documentTypes.$inferSelect;
 export type NewDocumentType = typeof documentTypes.$inferInsert;
 

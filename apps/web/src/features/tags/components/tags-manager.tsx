@@ -115,7 +115,12 @@ export function TagsManager({ orgId }: { orgId: string }) {
           <TagChip color={tag.color} name={tag.name} />
         </TableCell>
         <TableCell className="text-muted-foreground">
-          <DescriptionCell description={tag.description} author={tag.descriptionAuthor} />
+          <DescriptionCell
+            orgId={orgId}
+            description={tag.description}
+            author={tag.descriptionAuthor}
+            proposal={tag.descriptionProposal}
+          />
         </TableCell>
         <TableCell className="text-right text-muted-foreground tabular-nums">
           {tag.documentCount}

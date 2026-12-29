@@ -79,6 +79,56 @@ export function buildFieldDescriptionPrompt(input: {
   return { instructions, prompt: lines.join("\n") };
 }
 
+export type DescriptionReview = {
+  current: string;
+  author: "human" | "ai";
+  ageDays: number;
+  documentsThen: number;
+  documentsNow: number;
+  // A rewrite the user turned down earlier.
+  rejected?: string;
+};
+
+// Asks whether a description still fits now that the entry has more documents. The answer is
+// either "keep" or a rewrite, written by the same rules as a fresh description.
+export function buildDescriptionReviewPrompt(
+  input: Parameters<typeof buildFieldDescriptionPrompt>[0],
+  review: DescriptionReview,
+): { instructions: string; prompt: string } {
+  const fresh = buildFieldDescriptionPrompt({ ...input, description: undefined });
+  const label = KIND_LABELS[input.kind];
+  const writer = review.author === "human" ? "a person" : "an AI";
+
+  const instructions = [
+    `You review a ${label} description used by an AI that auto-classifies documents.`,
+    `It was written by ${writer} when "${input.name}" had fewer documents. Decide whether it still tells the classifier when "${input.name}" applies, judging by the documents it has now.`,
+    "Keep it unless those documents show it is wrong, too narrow or too broad. Different wording than you would choose is not a reason to change it.",
+    review.author === "human"
+      ? "A person wrote it on purpose, so rewrite only for a clear reason."
+      : "",
+    review.rejected
+      ? "The user already turned down one rewrite, shown below. Do not propose it or a close variant again."
+      : "",
+    "Answer keep: true to leave it, or keep: false with the new description.",
+    `Rules for a new description: ${fresh.instructions}`,
+    "A rewrite keeps the language of the current description.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const lines = [
+    fresh.prompt,
+    "",
+    `Current description: ${review.current}`,
+    `Written ${review.ageDays} days ago, when the entry had ${review.documentsThen} documents. It has ${review.documentsNow} now.`,
+  ];
+  if (review.rejected) {
+    lines.push(`Rewrite the user turned down: ${review.rejected}`);
+  }
+
+  return { instructions, prompt: lines.join("\n") };
+}
+
 // Models sometimes wrap the answer in quotes despite the instruction.
 export function cleanFieldDescription(text: string): string {
   return text

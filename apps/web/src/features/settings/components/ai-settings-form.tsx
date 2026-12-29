@@ -160,10 +160,12 @@ export function AiSettingsForm() {
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex flex-col gap-1">
-                    <Label htmlFor="ai-auto-descriptions">Write missing descriptions</Label>
+                    <Label htmlFor="ai-auto-descriptions">Keep descriptions up to date</Label>
                     <p className="text-muted-foreground text-xs">
                       Once a night, the AI describes tags, document types, storage paths and
-                      properties that have no description and at least 3 documents.
+                      properties that have no description, and checks descriptions whose entry has
+                      grown a lot. It never replaces a description you wrote or approved without
+                      asking.
                     </p>
                   </div>
                   <Switch

@@ -1,5 +1,9 @@
-import type { CatalogKind, DescriptionAuthor } from "@omnipaper/shared/catalog-descriptions";
-import { and, count, desc, eq } from "drizzle-orm";
+import type {
+  CatalogKind,
+  DescriptionAuthor,
+  DescriptionStatus,
+} from "@omnipaper/shared/catalog-descriptions";
+import { and, asc, count, desc, eq } from "drizzle-orm";
 import { user } from "../auth-schema";
 import type { Database } from "../client";
 import {
@@ -34,6 +38,7 @@ export type CreateCatalogDescriptionInput = CatalogEntry & {
   organizationId: string;
   text: string | null;
   author: DescriptionAuthor;
+  status?: DescriptionStatus;
   createdBy: string | null;
 };
 
@@ -68,16 +73,65 @@ export async function getCurrentCatalogDescriptions(
     .orderBy(catalogDescriptions.entryId, desc(catalogDescriptions.createdAt));
 }
 
-// Entries that ever had a description recorded, by a person or the AI. An entry in this list with
-// an empty description was cleared on purpose.
-export async function getCatalogEntryIdsWithHistory(
+// Every history row of an organization, oldest first.
+export async function getCatalogDescriptionHistory(
   db: Database,
   params: { organizationId: string },
 ) {
-  const rows = await db
-    .selectDistinct({ entryId: catalogDescriptions.entryId })
+  return db
+    .select()
     .from(catalogDescriptions)
-    .where(eq(catalogDescriptions.organizationId, params.organizationId));
+    .where(eq(catalogDescriptions.organizationId, params.organizationId))
+    .orderBy(asc(catalogDescriptions.createdAt));
+}
 
-  return rows.map((row) => row.entryId);
+export async function getCatalogDescriptionProposals(
+  db: Database,
+  params: { organizationId: string },
+) {
+  return db
+    .select({
+      id: catalogDescriptions.id,
+      kind: catalogDescriptions.kind,
+      entryId: catalogDescriptions.entryId,
+      text: catalogDescriptions.text,
+    })
+    .from(catalogDescriptions)
+    .where(
+      and(
+        eq(catalogDescriptions.organizationId, params.organizationId),
+        eq(catalogDescriptions.status, "proposed"),
+      ),
+    );
+}
+
+// Settles a waiting proposal. An accepted one becomes the description written now and approved
+// by that user; `resolvedBy` is null when a newer edit made the proposal obsolete.
+export async function resolveCatalogDescriptionProposals(
+  db: Database,
+  params: {
+    organizationId: string;
+    status: "applied" | "rejected";
+    resolvedBy: string | null;
+  } & ({ id: string } | { kind: CatalogKind; entryId: string }),
+) {
+  const target =
+    "id" in params
+      ? eq(catalogDescriptions.id, params.id)
+      : and(
+          eq(catalogDescriptions.kind, params.kind),
+          eq(catalogDescriptions.entryId, params.entryId),
+        );
+
+  return db
+    .update(catalogDescriptions)
+    .set({ status: params.status, createdBy: params.resolvedBy, createdAt: new Date() })
+    .where(
+      and(
+        eq(catalogDescriptions.organizationId, params.organizationId),
+        eq(catalogDescriptions.status, "proposed"),
+        target,
+      ),
+    )
+    .returning();
 }
