@@ -55,6 +55,29 @@ describe("metadataOutput", () => {
     expect(await validate(open, { tags: ["made-up"] })).toEqual({ tags: ["made-up"] });
   });
 
+  test("describes every field in the JSON schema sent to the provider", () => {
+    const properties = metadataOutput({
+      ...input,
+      fields: { ...input.fields, documentDate: { mode: "apply" }, title: { mode: "apply" } },
+    }).definition.properties as Record<string, { description?: string }>;
+    for (const [name, property] of Object.entries(properties)) {
+      expect({ name, description: property.description }).toEqual({
+        name,
+        description: expect.any(String),
+      });
+    }
+    expect(properties.documentDate?.description).toContain("not the due date");
+  });
+
+  test("asks for a new path built like the existing ones", () => {
+    const properties = metadataOutput({
+      ...input,
+      fields: { storagePath: { mode: "apply", allowNew: true } },
+      candidates: { ...input.candidates, storagePaths: [{ path: "/2026/12", description: null }] },
+    }).definition.properties as Record<string, { description?: string }>;
+    expect(properties.storagePath?.description).toContain("built the same way as the listed ones");
+  });
+
   test("leaves out a field that has nothing to pick from", () => {
     const output = metadataOutput({
       ...input,
