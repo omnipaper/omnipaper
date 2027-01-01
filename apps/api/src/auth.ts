@@ -7,10 +7,12 @@ import { countUsers } from "@omnipaper/database/queries/users";
 import { env } from "@omnipaper/env";
 import { ac, roles } from "@omnipaper/permissions";
 import { isRegistrationEnabled } from "@omnipaper/settings/auth-settings";
+import { DATE_FORMATS } from "@omnipaper/shared/date-formats";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, organization } from "better-auth/plugins";
+import { z } from "zod";
 import { CLIENT_IP_HEADER } from "./lib/client-ip";
 import { authLogger } from "./logger";
 
@@ -47,6 +49,17 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
+  },
+  user: {
+    additionalFields: {
+      // Set by the user through updateUser, read from the session by the web and mobile apps.
+      dateFormat: {
+        type: "string",
+        required: false,
+        input: true,
+        validator: { input: z.enum(DATE_FORMATS).nullable() },
+      },
+    },
   },
   session: {
     cookieCache: {

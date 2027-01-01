@@ -65,6 +65,7 @@ import { fullOrganizationQuery, useOrgMember } from "@/features/organization/que
 import { SavedViewsSidebar } from "@/features/saved-views/components/saved-views-sidebar";
 import { config } from "@/lib/config";
 import { useDemoReadOnly } from "@/lib/demo-mode";
+import { setDateFormatPreference } from "@/lib/format";
 import { queryClient } from "@/lib/query-client";
 
 export const Route = createFileRoute("/dashboard/orgs/$orgId")({
@@ -123,6 +124,9 @@ function OrgLayout() {
   // unless the user is on the bare collection — otherwise both rows would highlight at once.
   const onSavedView = Boolean((search as { savedView?: string }).savedView);
   const { data: session } = useQuery(sessionQueryOptions);
+  const dateFormat = session?.user?.dateFormat ?? null;
+  // Before the page renders, so its dates use the user's format on the first paint.
+  setDateFormatPreference(dateFormat);
   const demoReadOnly = useDemoReadOnly();
   const isAdmin = isInstanceAdmin(session?.user?.role);
   const member = useOrgMember(orgId);
@@ -449,7 +453,8 @@ function OrgLayout() {
         </header>
         {/* Reserved scrollbar gutter avoids sideways shift; pages marked data-fullbleed opt out via :has(). */}
         <div className="flex workspace-content min-h-0 flex-1 flex-col overflow-y-auto has-[[data-fullbleed]]:scrollbar-gutter-auto has-[[data-fullbleed]]:overflow-hidden">
-          <Outlet />
+          {/* Keyed so a new date format re-renders every date on the page. */}
+          <Outlet key={dateFormat ?? "auto"} />
         </div>
       </SidebarInset>
     </SidebarProvider>

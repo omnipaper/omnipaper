@@ -16,6 +16,8 @@ export const user = pgTable("user", {
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  // One of DATE_FORMATS from @omnipaper/shared/date-formats; null follows the browser.
+  dateFormat: text("date_format"),
 });
 
 export const session = pgTable(

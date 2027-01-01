@@ -8,6 +8,7 @@
     "./redact": "./src/redact.ts",
     "./provider": "./src/provider.ts",
     "./formats": "./src/formats.ts",
+    "./date-formats": "./src/date-formats.ts",
     "./document-filters": "./src/document-filters.ts",
     "./field-changes": "./src/field-changes.ts",
     "./catalog-descriptions": "./src/catalog-descriptions.ts",

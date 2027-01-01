@@ -57,6 +57,13 @@
       "when": 1798512069759,
       "tag": "0007_reflective_wallow",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798764039281,
+      "tag": "0008_bizarre_killmonger",
+      "breakpoints": true
     }
   ]
 }
