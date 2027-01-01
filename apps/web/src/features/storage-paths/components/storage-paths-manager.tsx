@@ -25,6 +25,7 @@ import { CircleHelpIcon, Loader2Icon, PlusIcon, SearchIcon } from "lucide-react"
 import { type ReactNode, useState } from "react";
 import {
   AiDescriptionField,
+  type DescriptionAuthor,
   DESCRIPTION_SUGGESTION_DELAY_MS,
 } from "@/components/settings/ai-description-field";
 import { DescribeMissingButton } from "@/components/settings/describe-missing-button";
@@ -117,15 +118,6 @@ export function StoragePathsManager({ orgId }: { orgId: string }) {
         ) : null}
         <TableCell className="text-right">
           <RowActions
-            refreshDescription={{
-              label: storagePath.path,
-              current: storagePath.description,
-              describe: () =>
-                describeStoragePath(orgId, { id: storagePath.id, name: storagePath.path }),
-              save: (patch) => saveStoragePathDescription(orgId, storagePath.id, patch),
-              onSaved: () =>
-                queryClient.invalidateQueries({ queryKey: storagePathKeys.lists(orgId) }),
-            }}
             onEdit={() => openEdit(storagePath)}
             onDelete={() => deleteStoragePath.mutate(storagePath.id)}
             disabled={deleteStoragePath.isPending}
@@ -227,6 +219,7 @@ function StoragePathDialogBody({
 }) {
   const [path, setPath] = useState(editing?.path ?? "");
   const [description, setDescription] = useState(editing?.description ?? "");
+  const [descriptionAuthor, setDescriptionAuthor] = useState<DescriptionAuthor>("human");
 
   const trimmedPath = path.trim();
   const pathValid = isValidStoragePath(trimmedPath);
@@ -254,7 +247,12 @@ function StoragePathDialogBody({
           event.preventDefault();
           if (pathValid) {
             upsert.mutate(
-              { id: editing?.id, path: trimmedPath, description: description.trim() || null },
+              {
+                id: editing?.id,
+                path: trimmedPath,
+                description: description.trim() || null,
+                descriptionAuthor,
+              },
               { onSuccess: onDone },
             );
           }
@@ -285,7 +283,20 @@ function StoragePathDialogBody({
           <AiDescriptionField
             id="path-description"
             value={description}
-            onChange={setDescription}
+            onChange={(value, author) => {
+              setDescription(value);
+              setDescriptionAuthor(author);
+            }}
+            rewrite={
+              editing
+                ? (current) =>
+                    describeStoragePath(orgId, {
+                      id: editing.id,
+                      name: path.trim() || editing.path,
+                      description: current,
+                    })
+                : undefined
+            }
             suggestion={suggestion.data}
             isSuggesting={suggestion.isFetching}
             placeholder="What gets filed here?"

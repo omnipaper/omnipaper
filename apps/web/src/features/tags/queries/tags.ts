@@ -37,6 +37,8 @@ export type UpsertTagInput = {
   name: NonNullable<UpdateTagBody["name"]>;
   color: NonNullable<UpdateTagBody["color"]>;
   description: UpdateTagBody["description"];
+  // Who wrote the description in the field; only an update records it.
+  descriptionAuthor?: UpdateTagBody["descriptionAuthor"];
 };
 
 export function useUpsertTag(orgId: string) {
@@ -46,7 +48,12 @@ export function useUpsertTag(orgId: string) {
       const res = input.id
         ? await api.orgs[":orgId"].tags[":id"].$patch({
             param: { orgId, id: input.id },
-            json: { name: input.name, color: input.color, description: input.description },
+            json: {
+              name: input.name,
+              color: input.color,
+              description: input.description,
+              descriptionAuthor: input.descriptionAuthor,
+            },
           })
         : await api.orgs[":orgId"].tags.$post({
             param: { orgId },
@@ -68,22 +75,6 @@ export function useUpsertTag(orgId: string) {
         queryClient.invalidateQueries({ queryKey: documentKeys.all(orgId) });
       }
       toast.success(input.id ? "Tag updated" : "Tag created");
-    },
-    onError: (error) => toast.error(error.message),
-  });
-}
-
-export function useImproveTagDescription(orgId: string) {
-  return useMutation({
-    mutationFn: async (input: { name: string; description: string }) => {
-      const res = await api.orgs[":orgId"].tags.describe.$post({
-        param: { orgId },
-        json: input,
-      });
-      if (!res.ok) {
-        throw new Error(await readApiError(res, "Failed to improve description"));
-      }
-      return res.json();
     },
     onError: (error) => toast.error(error.message),
   });

@@ -43,6 +43,7 @@ import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import {
   AiDescriptionField,
+  type DescriptionAuthor,
   DESCRIPTION_SUGGESTION_DELAY_MS,
   DESCRIPTION_SUGGESTION_MIN_NAME,
 } from "@/components/settings/ai-description-field";
@@ -176,18 +177,6 @@ export function CustomPropertiesManager({ orgId }: { orgId: string }) {
         </TableCell>
         <TableCell className="text-right">
           <RowActions
-            refreshDescription={{
-              label: definition.name,
-              current: definition.description,
-              describe: () =>
-                describeProperty(
-                  orgId,
-                  propertyDescribeInput({ id: definition.id, label: definition.name }),
-                ),
-              save: (patch) => savePropertyDescription(orgId, definition.id, patch),
-              onSaved: () =>
-                queryClient.invalidateQueries({ queryKey: customPropertyKeys.lists(orgId) }),
-            }}
             onEdit={() => openEdit(definition.id)}
             onDelete={() => deleteDefinition.mutate(definition.id)}
             disabled={deleteDefinition.isPending}
@@ -289,6 +278,7 @@ function PropertyDialogBody({
   const [name, setName] = useState(editing?.name ?? "");
   const [type, setType] = useState<PropertyType>((editing?.type as PropertyType) ?? "text");
   const [description, setDescription] = useState(editing?.description ?? "");
+  const [descriptionAuthor, setDescriptionAuthor] = useState<DescriptionAuthor>("human");
   const [optionToRemove, setOptionToRemove] = useState<{ id: string; label: string } | null>(null);
   // Create mode collects select options here and saves them together with the property in one
   // atomic POST. Edit mode uses the live `editing.options` + their own add/remove endpoints.
@@ -355,6 +345,7 @@ function PropertyDialogBody({
                 name: name.trim(),
                 type,
                 description: description.trim() || null,
+                descriptionAuthor,
                 options: draftOptions,
               },
               { onSuccess: onDone },
@@ -399,7 +390,21 @@ function PropertyDialogBody({
           <AiDescriptionField
             id="property-description"
             value={description}
-            onChange={setDescription}
+            onChange={(value, author) => {
+              setDescription(value);
+              setDescriptionAuthor(author);
+            }}
+            rewrite={
+              editing
+                ? (current) =>
+                    describeProperty(orgId, {
+                      id: editing.id,
+                      name: name.trim() || editing.name,
+                      type,
+                      description: current,
+                    })
+                : undefined
+            }
             suggestion={suggestion.data}
             isSuggesting={suggestion.isFetching}
           />

@@ -44,6 +44,8 @@ export type UpsertPropertyDefinitionInput = {
   name: NonNullable<UpdatePropertyDefinitionBody["name"]>;
   type: CreatePropertyDefinitionBody["type"];
   description: UpdatePropertyDefinitionBody["description"];
+  // Who wrote the description in the field; only an update records it.
+  descriptionAuthor?: UpdatePropertyDefinitionBody["descriptionAuthor"];
   options?: CreatePropertyDefinitionBody["options"];
 };
 
@@ -57,7 +59,11 @@ export function useUpsertPropertyDefinition(orgId: string) {
       const res = input.id
         ? await api.orgs[":orgId"]["custom-properties"][":id"].$patch({
             param: { orgId, id: input.id },
-            json: { name: input.name, description: input.description },
+            json: {
+              name: input.name,
+              description: input.description,
+              descriptionAuthor: input.descriptionAuthor,
+            },
           })
         : await api.orgs[":orgId"]["custom-properties"].$post({
             param: { orgId },

@@ -24,6 +24,7 @@ import { CircleHelpIcon, Loader2Icon, PlusIcon, SearchIcon } from "lucide-react"
 import { type ReactNode, useState } from "react";
 import {
   AiDescriptionField,
+  type DescriptionAuthor,
   DESCRIPTION_SUGGESTION_DELAY_MS,
   DESCRIPTION_SUGGESTION_MIN_NAME,
 } from "@/components/settings/ai-description-field";
@@ -113,14 +114,6 @@ export function DocumentTypesManager({ orgId }: { orgId: string }) {
         ) : null}
         <TableCell className="text-right">
           <RowActions
-            refreshDescription={{
-              label: type.name,
-              current: type.description,
-              describe: () => describeDocumentType(orgId, { id: type.id, name: type.name }),
-              save: (patch) => saveDocumentTypeDescription(orgId, type.id, patch),
-              onSaved: () =>
-                queryClient.invalidateQueries({ queryKey: documentTypeKeys.lists(orgId) }),
-            }}
             onEdit={() => openEdit(type)}
             onDelete={() => deleteDocumentType.mutate(type.id)}
             disabled={deleteDocumentType.isPending}
@@ -222,6 +215,7 @@ function DocumentTypeDialogBody({
 }) {
   const [name, setName] = useState(editing?.name ?? "");
   const [description, setDescription] = useState(editing?.description ?? "");
+  const [descriptionAuthor, setDescriptionAuthor] = useState<DescriptionAuthor>("human");
 
   const upsert = useUpsertDocumentType(orgId);
   const debouncedName = useDebouncedValue(name.trim(), DESCRIPTION_SUGGESTION_DELAY_MS);
@@ -245,7 +239,12 @@ function DocumentTypeDialogBody({
           event.preventDefault();
           if (name.trim()) {
             upsert.mutate(
-              { id: editing?.id, name: name.trim(), description: description.trim() || null },
+              {
+                id: editing?.id,
+                name: name.trim(),
+                description: description.trim() || null,
+                descriptionAuthor,
+              },
               { onSuccess: onDone },
             );
           }
@@ -269,7 +268,20 @@ function DocumentTypeDialogBody({
           <AiDescriptionField
             id="type-description"
             value={description}
-            onChange={setDescription}
+            onChange={(value, author) => {
+              setDescription(value);
+              setDescriptionAuthor(author);
+            }}
+            rewrite={
+              editing
+                ? (current) =>
+                    describeDocumentType(orgId, {
+                      id: editing.id,
+                      name: name.trim() || editing.name,
+                      description: current,
+                    })
+                : undefined
+            }
             suggestion={suggestion.data}
             isSuggesting={suggestion.isFetching}
             placeholder="When does this type apply?"

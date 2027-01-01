@@ -38,6 +38,8 @@ export type UpsertStoragePathInput = {
   id?: string;
   path: NonNullable<UpdateStoragePathBody["path"]>;
   description: UpdateStoragePathBody["description"];
+  // Who wrote the description in the field; only an update records it.
+  descriptionAuthor?: UpdateStoragePathBody["descriptionAuthor"];
 };
 
 export function useUpsertStoragePath(orgId: string) {
@@ -47,7 +49,11 @@ export function useUpsertStoragePath(orgId: string) {
       const res = input.id
         ? await api.orgs[":orgId"]["storage-paths"][":id"].$patch({
             param: { orgId, id: input.id },
-            json: { path: input.path, description: input.description },
+            json: {
+              path: input.path,
+              description: input.description,
+              descriptionAuthor: input.descriptionAuthor,
+            },
           })
         : await api.orgs[":orgId"]["storage-paths"].$post({
             param: { orgId },
