@@ -10,39 +10,76 @@ function oneOf(names: string[]) {
   return names.length <= MAX_ENUM_OPTIONS ? z.enum(names as [string, ...string[]]) : z.string();
 }
 
+// Descriptions travel with the JSON schema to every provider, so they tell the model what each field means.
 function metadataSchema(input: ClassifyInput) {
   const { fields, candidates } = input;
   const shape: Record<string, z.ZodType> = {};
 
   if (fields.documentType && candidates.documentTypes.length > 0) {
-    shape.documentType = oneOf(candidates.documentTypes.map((t) => t.name)).nullable();
+    shape.documentType = oneOf(candidates.documentTypes.map((t) => t.name))
+      .nullable()
+      .describe("The one name from <document_types> that fits, or null.");
   }
   if (fields.storagePath?.allowNew) {
-    shape.storagePath = z.string().nullable();
+    shape.storagePath = z
+      .string()
+      .nullable()
+      .describe(
+        candidates.storagePaths.length > 0
+          ? "The one path from <storage_paths> that fits. If none fits, a new path built the same way as the listed ones, or null."
+          : "A short folder path for the document, or null.",
+      );
   } else if (fields.storagePath && candidates.storagePaths.length > 0) {
-    shape.storagePath = oneOf(candidates.storagePaths.map((p) => p.path)).nullable();
+    shape.storagePath = oneOf(candidates.storagePaths.map((p) => p.path))
+      .nullable()
+      .describe("The one path from <storage_paths> that fits, or null.");
   }
   if (fields.tags?.allowNew) {
-    shape.tags = z.array(z.string());
+    const excluded =
+      input.reservedTagNames.length > 0
+        ? " Never use or recreate a name from <excluded_tags>."
+        : "";
+    shape.tags = z
+      .array(z.string())
+      .describe(
+        `Every name from <tags> that fits: none, one or several. Add a new tag only when no existing one covers something important about the document.${excluded}`,
+      );
   } else if (fields.tags && candidates.tags.length > 0) {
-    shape.tags = z.array(oneOf(candidates.tags.map((t) => t.name)));
+    shape.tags = z
+      .array(oneOf(candidates.tags.map((t) => t.name)))
+      .describe("Every name from <tags> that fits: none, one or several.");
   }
   if (fields.documentDate) {
     shape.documentDate = z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .nullable();
+      .nullable()
+      .describe(
+        "The date the document was issued, written or signed, as YYYY-MM-DD. For an invoice that is the issue date, not the due date or the payment date. Null when the text has no such date.",
+      );
   }
   if (fields.title) {
-    shape.title = z.string().nullable();
+    shape.title = z
+      .string()
+      .nullable()
+      .describe("A short human-readable title, in the language of the document.");
   }
   if (fields.customFields && candidates.customFields.length > 0) {
-    shape.customFields = z.array(
-      z.object({
-        field: oneOf(candidates.customFields.map((c) => c.name)),
-        value: z.string().nullable(),
-      }),
-    );
+    shape.customFields = z
+      .array(
+        z.object({
+          field: oneOf(candidates.customFields.map((c) => c.name)).describe(
+            "A field name from <custom_fields>.",
+          ),
+          value: z
+            .string()
+            .nullable()
+            .describe("The value as text; for a select field one of its options."),
+        }),
+      )
+      .describe(
+        "One entry per field from <custom_fields> whose value the text states. Leave out fields the text says nothing about.",
+      );
   }
 
   return z.object(shape);
