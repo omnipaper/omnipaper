@@ -20,10 +20,6 @@ import { TableCell, TableRow } from "@omnipaper/ui/components/table";
 import { cn } from "@omnipaper/ui/lib/utils";
 import { MoreHorizontalIcon, SearchIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import {
-  type RefreshDescription,
-  RefreshDescriptionDialog,
-} from "@/components/settings/refresh-description-dialog";
 export function SettingsTableToolbar({
   search,
   onSearchChange,
@@ -74,7 +70,6 @@ export function TableEmptyRow({
 export function RowActions({
   onEdit,
   onDelete,
-  refreshDescription,
   disabled,
   deleteTitle,
   deleteDescription,
@@ -82,15 +77,12 @@ export function RowActions({
 }: {
   onEdit: () => void;
   onDelete: () => void;
-  // Adds "Refresh description" to the menu for entries the AI can describe.
-  refreshDescription?: RefreshDescription;
   disabled?: boolean;
   deleteTitle: ReactNode;
   deleteDescription: ReactNode;
   deleteLabel?: string;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [refreshOpen, setRefreshOpen] = useState(false);
   return (
     <>
       <DropdownMenu>
@@ -101,11 +93,6 @@ export function RowActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-32">
           <DropdownMenuItem onSelect={() => onEdit()}>Edit</DropdownMenuItem>
-          {refreshDescription ? (
-            <DropdownMenuItem onSelect={() => setRefreshOpen(true)}>
-              Refresh description
-            </DropdownMenuItem>
-          ) : null}
           <DropdownMenuItem variant="destructive" onSelect={() => setConfirmOpen(true)}>
             {deleteLabel}
           </DropdownMenuItem>
@@ -125,13 +112,6 @@ export function RowActions({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {refreshDescription ? (
-        <RefreshDescriptionDialog
-          {...refreshDescription}
-          open={refreshOpen}
-          onOpenChange={setRefreshOpen}
-        />
-      ) : null}
     </>
   );
 }

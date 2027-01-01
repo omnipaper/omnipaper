@@ -13,7 +13,7 @@ import { useMutation, useQueries } from "@tanstack/react-query";
 import { Loader2Icon, SparklesIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { DescriptionPatch } from "@/components/settings/refresh-description-dialog";
+import type { DescriptionPatch } from "@/components/settings/ai-description-field";
 
 // One run handles this many entries, so a large catalog does not fire dozens of model calls at
 // once. The button stays for the rest.

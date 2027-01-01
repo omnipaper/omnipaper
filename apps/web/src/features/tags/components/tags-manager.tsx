@@ -20,10 +20,11 @@ import {
   TableRow,
 } from "@omnipaper/ui/components/table";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleHelpIcon, Loader2Icon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
+import { CircleHelpIcon, Loader2Icon, PlusIcon, SearchIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
   AiDescriptionField,
+  type DescriptionAuthor,
   DESCRIPTION_SUGGESTION_DELAY_MS,
   DESCRIPTION_SUGGESTION_MIN_NAME,
 } from "@/components/settings/ai-description-field";
@@ -41,7 +42,6 @@ import {
   tagDescriptionQuery,
   tagKeys,
   useDeleteTag,
-  useImproveTagDescription,
   useSetTagAiEligible,
   useUpsertTag,
 } from "@/features/tags/queries/tags";
@@ -136,13 +136,6 @@ export function TagsManager({ orgId }: { orgId: string }) {
         ) : null}
         <TableCell className="text-right">
           <RowActions
-            refreshDescription={{
-              label: tag.name,
-              current: tag.description,
-              describe: () => describeTag(orgId, { id: tag.id, name: tag.name }),
-              save: (patch) => saveTagDescription(orgId, tag.id, patch),
-              onSaved: () => queryClient.invalidateQueries({ queryKey: tagKeys.lists(orgId) }),
-            }}
             onEdit={() => openEdit(tag)}
             onDelete={() => deleteTag.mutate(tag.id)}
             disabled={deleteTag.isPending}
@@ -240,9 +233,9 @@ function TagDialogBody({
   const [name, setName] = useState(editing?.name ?? "");
   const [color, setColor] = useState(editing?.color ?? randomTagColor());
   const [description, setDescription] = useState(editing?.description ?? "");
+  const [descriptionAuthor, setDescriptionAuthor] = useState<DescriptionAuthor>("human");
 
   const upsert = useUpsertTag(orgId);
-  const improve = useImproveTagDescription(orgId);
   const debouncedName = useDebouncedValue(name.trim(), DESCRIPTION_SUGGESTION_DELAY_MS);
   const suggestion = useQuery({
     ...tagDescriptionQuery({ orgId, id: editing?.id, name: debouncedName }),
@@ -269,6 +262,7 @@ function TagDialogBody({
                 name: name.trim(),
                 color,
                 description: description.trim() || null,
+                descriptionAuthor,
               },
               { onSuccess: onDone },
             );
@@ -300,29 +294,24 @@ function TagDialogBody({
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="tag-description">Description</Label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="-my-1 h-auto py-1 text-muted-foreground"
-              disabled={!name.trim() || !description.trim() || improve.isPending}
-              onClick={() =>
-                improve.mutate(
-                  { name: name.trim(), description: description.trim() },
-                  { onSuccess: (data) => setDescription(data.description) },
-                )
-              }
-            >
-              {improve.isPending ? <Loader2Icon className="animate-spin" /> : <SparklesIcon />}
-              Improve with AI
-            </Button>
-          </div>
+          <Label htmlFor="tag-description">Description</Label>
           <AiDescriptionField
             id="tag-description"
             value={description}
-            onChange={setDescription}
+            onChange={(value, author) => {
+              setDescription(value);
+              setDescriptionAuthor(author);
+            }}
+            rewrite={
+              editing
+                ? (current) =>
+                    describeTag(orgId, {
+                      id: editing.id,
+                      name: name.trim() || editing.name,
+                      description: current,
+                    })
+                : undefined
+            }
             suggestion={suggestion.data}
             isSuggesting={suggestion.isFetching}
           />

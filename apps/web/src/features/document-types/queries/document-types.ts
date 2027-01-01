@@ -38,6 +38,8 @@ export type UpsertDocumentTypeInput = {
   id?: string;
   name: NonNullable<UpdateDocumentTypeBody["name"]>;
   description: UpdateDocumentTypeBody["description"];
+  // Who wrote the description in the field; only an update records it.
+  descriptionAuthor?: UpdateDocumentTypeBody["descriptionAuthor"];
 };
 
 export function useUpsertDocumentType(orgId: string) {
@@ -47,7 +49,11 @@ export function useUpsertDocumentType(orgId: string) {
       const res = input.id
         ? await api.orgs[":orgId"]["document-types"][":id"].$patch({
             param: { orgId, id: input.id },
-            json: { name: input.name, description: input.description },
+            json: {
+              name: input.name,
+              description: input.description,
+              descriptionAuthor: input.descriptionAuthor,
+            },
           })
         : await api.orgs[":orgId"]["document-types"].$post({
             param: { orgId },
