@@ -24,15 +24,11 @@ export const Route = createFileRoute("/dashboard/orgs/$orgId/settings/")({
         params: { orgId: params.orgId },
       });
     }
-  },
-  component: SettingsIndexPage,
-});
 
-function SettingsIndexPage() {
-  return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-2">
-      <h1 className="font-semibold text-2xl">Settings</h1>
-      <p className="text-muted-foreground text-sm">Nothing here yet.</p>
-    </div>
-  );
-}
+    // Everyone has their own preferences, so a plain member lands there.
+    throw redirect({
+      to: "/dashboard/orgs/$orgId/settings/preferences",
+      params: { orgId: params.orgId },
+    });
+  },
+});

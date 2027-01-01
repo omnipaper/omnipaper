@@ -42,6 +42,7 @@ import {
   PanelLeftOpenIcon,
   XIcon,
   SettingsIcon,
+  SlidersHorizontalIcon,
   ListTreeIcon,
   TagIcon,
   UserRoundPlusIcon,
@@ -164,6 +165,24 @@ function OrgLayout() {
               <NavigationToggle inside />
             </SidebarHeader>
             <SidebarContent>
+              <SidebarGroup>
+                <SidebarGroupLabel>Account</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={pathname === `${settingsBase}/preferences`}
+                      >
+                        <Link to="/dashboard/orgs/$orgId/settings/preferences" params={{ orgId }}>
+                          <SlidersHorizontalIcon />
+                          <span>Preferences</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
               {canManage ? (
                 <SidebarGroup>
                   <SidebarGroupLabel>Organization</SidebarGroupLabel>

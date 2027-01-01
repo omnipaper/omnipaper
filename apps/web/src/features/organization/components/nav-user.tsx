@@ -1,16 +1,10 @@
-import { DATE_FORMATS, formatDateParts, isDateFormat } from "@omnipaper/shared/date-formats";
 import { Avatar, AvatarFallback, AvatarImage } from "@omnipaper/ui/components/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@omnipaper/ui/components/dropdown-menu";
 import {
@@ -19,36 +13,26 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@omnipaper/ui/components/sidebar";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Building2Icon,
-  CalendarDaysIcon,
   CheckIcon,
   ChevronsUpDownIcon,
   LogOutIcon,
   PlusIcon,
+  SlidersHorizontalIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { authClient } from "@/features/auth/auth-client";
-import { sessionKeys } from "@/features/auth/queries/session";
 import { CreateOrgDialog } from "@/features/organization/components/create-org-dialog";
 import { fullOrganizationQuery } from "@/features/organization/queries/organization";
-
-// Radix radio items need a string value; "auto" stands for no saved format (follow the browser).
-const AUTO = "auto";
-const AUTO_EXAMPLE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-// Day 31 so day-first and month-first formats read differently in the menu.
-const EXAMPLE_PARTS = { year: 2026, month: 12, day: 31 };
-const EXAMPLE_DATE = new Date(EXAMPLE_PARTS.year, EXAMPLE_PARTS.month - 1, EXAMPLE_PARTS.day);
 
 type NavUserProps = {
   user: {
     name: string;
     email: string;
     image?: string | null;
-    dateFormat?: string | null;
   };
   orgId: string;
   onSignOut?: () => void;
@@ -60,17 +44,6 @@ export function NavUser({ user, orgId, onSignOut }: NavUserProps) {
   const { data: organizations } = authClient.useListOrganizations();
   const { data: org } = useQuery(fullOrganizationQuery(orgId));
   const [createOpen, setCreateOpen] = useState(false);
-  const queryClient = useQueryClient();
-  const saveDateFormat = useMutation({
-    mutationFn: async (dateFormat: string | null) => {
-      const { error } = await authClient.updateUser({ dateFormat });
-      if (error) {
-        throw new Error(error.message ?? "Failed to save date format");
-      }
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: sessionKeys.all }),
-    onError: () => toast.error("Failed to save date format"),
-  });
   const initials = user.name.slice(0, 2).toUpperCase() || user.email.slice(0, 2).toUpperCase();
 
   function handleSelectOrg(organizationId: string) {
@@ -141,36 +114,16 @@ export function NavUser({ user, orgId, onSignOut }: NavUserProps) {
               Create organization
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="gap-2">
-                <CalendarDaysIcon className="size-4 text-muted-foreground" />
-                Date format
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                <DropdownMenuRadioGroup
-                  value={user.dateFormat ?? AUTO}
-                  onValueChange={(value) =>
-                    saveDateFormat.mutate(isDateFormat(value) ? value : null)
-                  }
-                >
-                  <DropdownMenuRadioItem value={AUTO} disabled={saveDateFormat.isPending}>
-                    Automatic ({AUTO_EXAMPLE.format(EXAMPLE_DATE)})
-                  </DropdownMenuRadioItem>
-                  {DATE_FORMATS.map((format) => (
-                    <DropdownMenuRadioItem
-                      key={format}
-                      value={format}
-                      disabled={saveDateFormat.isPending}
-                    >
-                      {formatDateParts(EXAMPLE_PARTS, format)}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
+            <DropdownMenuItem
+              onClick={() =>
+                navigate({ to: "/dashboard/orgs/$orgId/settings/preferences", params: { orgId } })
+              }
+            >
+              <SlidersHorizontalIcon />
+              Preferences
+            </DropdownMenuItem>
             {onSignOut ? (
               <>
-                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={onSignOut}>
                   <LogOutIcon />
                   Log out
