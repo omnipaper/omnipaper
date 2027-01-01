@@ -1,10 +1,30 @@
+import { type DateFormat, formatDateParts, isDateFormat } from "@omnipaper/shared/date-formats";
 import { normalizeMimeType, UPLOAD_FORMATS } from "@omnipaper/shared/formats";
 
 export const EMPTY_LABEL = "—";
 
 const MEDIUM_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+
+// The signed-in user's choice, set by the org layout from the session. Module state rather than
+// context so plain helpers (table column renderers, filter labels) can format without hooks; the
+// layout remounts its page when the choice changes, so everything renders again with it.
+let dateFormat: DateFormat | null = null;
+export function setDateFormatPreference(value: unknown) {
+  dateFormat = isDateFormat(value) ? value : null;
+}
+
+function formatDate(date: Date): string {
+  if (!dateFormat) {
+    return MEDIUM_DATE.format(date);
+  }
+  return formatDateParts(
+    { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() },
+    dateFormat,
+  );
+}
+
 export function formatInstantDate(value: string | Date): string {
-  return MEDIUM_DATE.format(new Date(value));
+  return formatDate(new Date(value));
 }
 
 const RELATIVE_DAY = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
@@ -26,7 +46,7 @@ export function formatRelativeDay(value: string | Date): string {
   return RELATIVE_DAY.format(-Math.round(days / 365), "year");
 }
 export function formatCalendarDate(value: string): string {
-  return MEDIUM_DATE.format(new Date(`${value}T00:00:00`));
+  return formatDate(new Date(`${value}T00:00:00`));
 }
 export function toISODate(date: Date): string {
   const year = date.getFullYear();
