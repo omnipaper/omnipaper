@@ -1,4 +1,4 @@
-import { DATE_FORMATS, formatDateParts, isDateFormat } from "@omnipaper/shared/date-formats";
+import { DATE_FORMATS, dateFormatLabel, isDateFormat } from "@omnipaper/shared/date-formats";
 import { Card, CardContent } from "@omnipaper/ui/components/card";
 import { Label } from "@omnipaper/ui/components/label";
 import {
@@ -11,14 +11,10 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { sessionQueryOptions } from "@/features/auth/queries/session";
 import { useSaveDateFormat } from "@/features/auth/queries/user-preferences";
+import { AUTOMATIC_DATE_FORMAT } from "@/lib/format";
 
 // Select items need a string value; "auto" stands for no saved format (follow the browser).
 const AUTO = "auto";
-// Day 31 so day-first and month-first formats read differently in the list.
-const EXAMPLE = { year: 2026, month: 12, day: 31 };
-const AUTO_EXAMPLE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
-  new Date(EXAMPLE.year, EXAMPLE.month - 1, EXAMPLE.day),
-);
 
 export function DateFormatForm() {
   const { data: session, isLoading } = useQuery(sessionQueryOptions);
@@ -32,7 +28,8 @@ export function DateFormatForm() {
           <div className="flex flex-col gap-1">
             <Label htmlFor="date-format">Date format</Label>
             <p className="text-xs/relaxed text-muted-foreground">
-              How dates are shown to you. Other members keep their own choice.
+              How dates are shown to you. Automatic follows your browser. Other members keep their
+              own choice.
             </p>
           </div>
           <Select
@@ -44,10 +41,12 @@ export function DateFormatForm() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={AUTO}>Automatic ({AUTO_EXAMPLE})</SelectItem>
+              <SelectItem value={AUTO}>
+                Automatic ({dateFormatLabel(AUTOMATIC_DATE_FORMAT)})
+              </SelectItem>
               {DATE_FORMATS.map((format) => (
                 <SelectItem key={format} value={format}>
-                  {formatDateParts(EXAMPLE, format)}
+                  {dateFormatLabel(format)}
                 </SelectItem>
               ))}
             </SelectContent>

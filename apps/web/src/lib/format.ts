@@ -1,9 +1,15 @@
-import { type DateFormat, formatDateParts, isDateFormat } from "@omnipaper/shared/date-formats";
+import {
+  type DateFormat,
+  formatDateParts,
+  isDateFormat,
+  resolveLocaleDateFormat,
+} from "@omnipaper/shared/date-formats";
 import { normalizeMimeType, UPLOAD_FORMATS } from "@omnipaper/shared/formats";
 
 export const EMPTY_LABEL = "—";
 
-const MEDIUM_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+// "Automatic" is the listed format closest to the browser's, so it matches one of the choices.
+export const AUTOMATIC_DATE_FORMAT = resolveLocaleDateFormat();
 
 // The signed-in user's choice, set by the org layout from the session. Module state rather than
 // context so plain helpers (table column renderers, filter labels) can format without hooks; the
@@ -14,12 +20,9 @@ export function setDateFormatPreference(value: unknown) {
 }
 
 function formatDate(date: Date): string {
-  if (!dateFormat) {
-    return MEDIUM_DATE.format(date);
-  }
   return formatDateParts(
     { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() },
-    dateFormat,
+    dateFormat ?? AUTOMATIC_DATE_FORMAT,
   );
 }
 
