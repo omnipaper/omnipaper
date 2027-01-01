@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { formatDateParts, isDateFormat } from "./date-formats";
+import {
+  dateFormatLabel,
+  formatDateParts,
+  isDateFormat,
+  resolveLocaleDateFormat,
+} from "./date-formats";
 
 describe("formatDateParts", () => {
   const date = { year: 2026, month: 3, day: 4 };
@@ -17,5 +22,22 @@ describe("isDateFormat", () => {
     expect(isDateFormat("dd.mm.yyyy")).toBe(true);
     expect(isDateFormat("auto")).toBe(false);
     expect(isDateFormat(null)).toBe(false);
+  });
+});
+
+describe("resolveLocaleDateFormat", () => {
+  test("maps a locale to the listed format closest to its numeric dates", () => {
+    expect(resolveLocaleDateFormat("pl-PL")).toBe("dd.mm.yyyy");
+    expect(resolveLocaleDateFormat("de-DE")).toBe("dd.mm.yyyy");
+    expect(resolveLocaleDateFormat("en-GB")).toBe("dd/mm/yyyy");
+    expect(resolveLocaleDateFormat("en-US")).toBe("mm/dd/yyyy");
+    expect(resolveLocaleDateFormat("sv-SE")).toBe("yyyy-mm-dd");
+    expect(resolveLocaleDateFormat("ja-JP")).toBe("yyyy-mm-dd");
+  });
+});
+
+describe("dateFormatLabel", () => {
+  test("shows the pattern", () => {
+    expect(dateFormatLabel("dd.mm.yyyy")).toBe("DD.MM.YYYY");
   });
 });
