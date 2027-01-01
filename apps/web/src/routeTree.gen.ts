@@ -33,6 +33,7 @@ import { Route as DashboardOrgsOrgIdSettingsEmailInstanceRouteImport } from './r
 import { Route as DashboardOrgsOrgIdSettingsGeneralRouteImport } from './routes/dashboard/orgs/$orgId/settings/general'
 import { Route as DashboardOrgsOrgIdSettingsMembersRouteImport } from './routes/dashboard/orgs/$orgId/settings/members'
 import { Route as DashboardOrgsOrgIdSettingsOcrRouteImport } from './routes/dashboard/orgs/$orgId/settings/ocr'
+import { Route as DashboardOrgsOrgIdSettingsPreferencesRouteImport } from './routes/dashboard/orgs/$orgId/settings/preferences'
 import { Route as DashboardOrgsOrgIdSettingsRegistrationRouteImport } from './routes/dashboard/orgs/$orgId/settings/registration'
 import { Route as DashboardOrgsOrgIdSettingsStorageRouteImport } from './routes/dashboard/orgs/$orgId/settings/storage'
 import { Route as DashboardOrgsOrgIdSettingsStoragePathsRouteImport } from './routes/dashboard/orgs/$orgId/settings/storage-paths'
@@ -175,6 +176,12 @@ const DashboardOrgsOrgIdSettingsOcrRoute =
     path: '/ocr',
     getParentRoute: () => DashboardOrgsOrgIdSettingsRouteRoute,
   } as any)
+const DashboardOrgsOrgIdSettingsPreferencesRoute =
+  DashboardOrgsOrgIdSettingsPreferencesRouteImport.update({
+    id: '/preferences',
+    path: '/preferences',
+    getParentRoute: () => DashboardOrgsOrgIdSettingsRouteRoute,
+  } as any)
 const DashboardOrgsOrgIdSettingsRegistrationRoute =
   DashboardOrgsOrgIdSettingsRegistrationRouteImport.update({
     id: '/registration',
@@ -246,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/orgs/$orgId/settings/general': typeof DashboardOrgsOrgIdSettingsGeneralRoute
   '/dashboard/orgs/$orgId/settings/members': typeof DashboardOrgsOrgIdSettingsMembersRoute
   '/dashboard/orgs/$orgId/settings/ocr': typeof DashboardOrgsOrgIdSettingsOcrRoute
+  '/dashboard/orgs/$orgId/settings/preferences': typeof DashboardOrgsOrgIdSettingsPreferencesRoute
   '/dashboard/orgs/$orgId/settings/registration': typeof DashboardOrgsOrgIdSettingsRegistrationRoute
   '/dashboard/orgs/$orgId/settings/storage': typeof DashboardOrgsOrgIdSettingsStorageRoute
   '/dashboard/orgs/$orgId/settings/storage-paths': typeof DashboardOrgsOrgIdSettingsStoragePathsRoute
@@ -275,6 +283,7 @@ export interface FileRoutesByTo {
   '/dashboard/orgs/$orgId/settings/general': typeof DashboardOrgsOrgIdSettingsGeneralRoute
   '/dashboard/orgs/$orgId/settings/members': typeof DashboardOrgsOrgIdSettingsMembersRoute
   '/dashboard/orgs/$orgId/settings/ocr': typeof DashboardOrgsOrgIdSettingsOcrRoute
+  '/dashboard/orgs/$orgId/settings/preferences': typeof DashboardOrgsOrgIdSettingsPreferencesRoute
   '/dashboard/orgs/$orgId/settings/registration': typeof DashboardOrgsOrgIdSettingsRegistrationRoute
   '/dashboard/orgs/$orgId/settings/storage': typeof DashboardOrgsOrgIdSettingsStorageRoute
   '/dashboard/orgs/$orgId/settings/storage-paths': typeof DashboardOrgsOrgIdSettingsStoragePathsRoute
@@ -310,6 +319,7 @@ export interface FileRoutesById {
   '/dashboard/orgs/$orgId/settings/general': typeof DashboardOrgsOrgIdSettingsGeneralRoute
   '/dashboard/orgs/$orgId/settings/members': typeof DashboardOrgsOrgIdSettingsMembersRoute
   '/dashboard/orgs/$orgId/settings/ocr': typeof DashboardOrgsOrgIdSettingsOcrRoute
+  '/dashboard/orgs/$orgId/settings/preferences': typeof DashboardOrgsOrgIdSettingsPreferencesRoute
   '/dashboard/orgs/$orgId/settings/registration': typeof DashboardOrgsOrgIdSettingsRegistrationRoute
   '/dashboard/orgs/$orgId/settings/storage': typeof DashboardOrgsOrgIdSettingsStorageRoute
   '/dashboard/orgs/$orgId/settings/storage-paths': typeof DashboardOrgsOrgIdSettingsStoragePathsRoute
@@ -345,6 +355,7 @@ export interface FileRouteTypes {
     | '/dashboard/orgs/$orgId/settings/general'
     | '/dashboard/orgs/$orgId/settings/members'
     | '/dashboard/orgs/$orgId/settings/ocr'
+    | '/dashboard/orgs/$orgId/settings/preferences'
     | '/dashboard/orgs/$orgId/settings/registration'
     | '/dashboard/orgs/$orgId/settings/storage'
     | '/dashboard/orgs/$orgId/settings/storage-paths'
@@ -374,6 +385,7 @@ export interface FileRouteTypes {
     | '/dashboard/orgs/$orgId/settings/general'
     | '/dashboard/orgs/$orgId/settings/members'
     | '/dashboard/orgs/$orgId/settings/ocr'
+    | '/dashboard/orgs/$orgId/settings/preferences'
     | '/dashboard/orgs/$orgId/settings/registration'
     | '/dashboard/orgs/$orgId/settings/storage'
     | '/dashboard/orgs/$orgId/settings/storage-paths'
@@ -408,6 +420,7 @@ export interface FileRouteTypes {
     | '/dashboard/orgs/$orgId/settings/general'
     | '/dashboard/orgs/$orgId/settings/members'
     | '/dashboard/orgs/$orgId/settings/ocr'
+    | '/dashboard/orgs/$orgId/settings/preferences'
     | '/dashboard/orgs/$orgId/settings/registration'
     | '/dashboard/orgs/$orgId/settings/storage'
     | '/dashboard/orgs/$orgId/settings/storage-paths'
@@ -596,6 +609,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardOrgsOrgIdSettingsOcrRouteImport
       parentRoute: typeof DashboardOrgsOrgIdSettingsRouteRoute
     }
+    '/dashboard/orgs/$orgId/settings/preferences': {
+      id: '/dashboard/orgs/$orgId/settings/preferences'
+      path: '/preferences'
+      fullPath: '/dashboard/orgs/$orgId/settings/preferences'
+      preLoaderRoute: typeof DashboardOrgsOrgIdSettingsPreferencesRouteImport
+      parentRoute: typeof DashboardOrgsOrgIdSettingsRouteRoute
+    }
     '/dashboard/orgs/$orgId/settings/registration': {
       id: '/dashboard/orgs/$orgId/settings/registration'
       path: '/registration'
@@ -664,6 +684,7 @@ interface DashboardOrgsOrgIdSettingsRouteRouteChildren {
   DashboardOrgsOrgIdSettingsGeneralRoute: typeof DashboardOrgsOrgIdSettingsGeneralRoute
   DashboardOrgsOrgIdSettingsMembersRoute: typeof DashboardOrgsOrgIdSettingsMembersRoute
   DashboardOrgsOrgIdSettingsOcrRoute: typeof DashboardOrgsOrgIdSettingsOcrRoute
+  DashboardOrgsOrgIdSettingsPreferencesRoute: typeof DashboardOrgsOrgIdSettingsPreferencesRoute
   DashboardOrgsOrgIdSettingsRegistrationRoute: typeof DashboardOrgsOrgIdSettingsRegistrationRoute
   DashboardOrgsOrgIdSettingsStorageRoute: typeof DashboardOrgsOrgIdSettingsStorageRoute
   DashboardOrgsOrgIdSettingsStoragePathsRoute: typeof DashboardOrgsOrgIdSettingsStoragePathsRoute
@@ -687,6 +708,8 @@ const DashboardOrgsOrgIdSettingsRouteRouteChildren: DashboardOrgsOrgIdSettingsRo
     DashboardOrgsOrgIdSettingsMembersRoute:
       DashboardOrgsOrgIdSettingsMembersRoute,
     DashboardOrgsOrgIdSettingsOcrRoute: DashboardOrgsOrgIdSettingsOcrRoute,
+    DashboardOrgsOrgIdSettingsPreferencesRoute:
+      DashboardOrgsOrgIdSettingsPreferencesRoute,
     DashboardOrgsOrgIdSettingsRegistrationRoute:
       DashboardOrgsOrgIdSettingsRegistrationRoute,
     DashboardOrgsOrgIdSettingsStorageRoute:
