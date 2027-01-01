@@ -16,7 +16,6 @@ import {
 import { documentsListQuery } from "@/features/documents/queries/documents";
 import { DocumentCards } from "./document-cards";
 import { DocumentsLoading, DocumentError } from "./document-states";
-import { HomeFolders } from "./folder-tiles";
 
 export function HomeView({ orgId }: { orgId: string }) {
   const search = useDocumentSearch();
@@ -100,7 +99,6 @@ export function HomeView({ orgId }: { orgId: string }) {
         </div>
         {toolbar}
       </div>
-      {!hasCriteria && <HomeFolders orgId={orgId} />}
       {isPending ? (
         <DocumentsLoading view={view} />
       ) : isError ? (
