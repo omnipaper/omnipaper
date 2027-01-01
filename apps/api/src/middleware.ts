@@ -3,13 +3,13 @@ import { createId } from "@omnipaper/database/id";
 import { getMembership } from "@omnipaper/database/queries/members";
 import { withLogContext } from "@omnipaper/logger/context";
 import { hasOrgPermission, isInstanceAdmin, type OrgPermissions } from "@omnipaper/permissions";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { auth } from "./auth";
 import type { Variables } from "./context";
 import { errors } from "./errors";
 import { httpLogger } from "./logger";
 
-export const requestLogger = createMiddleware(async (c, next) => {
+export const requestLogger = defineMiddleware(async (c, next) => {
   const requestId = c.req.header("x-request-id") ?? createId("req");
   const startedAt = performance.now();
 
@@ -30,7 +30,7 @@ export const requestLogger = createMiddleware(async (c, next) => {
   });
 });
 
-export const loadSession = createMiddleware<{ Variables: Variables }>(async (c, next) => {
+export const loadSession = defineMiddleware<{ Variables: Variables }>(async (c, next) => {
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
 
   c.set("user", session?.user ?? null);
@@ -39,7 +39,7 @@ export const loadSession = createMiddleware<{ Variables: Variables }>(async (c, 
   await next();
 });
 
-export const requireAdmin = createMiddleware<{ Variables: Variables }>(async (c, next) => {
+export const requireAdmin = defineMiddleware<{ Variables: Variables }>(async (c, next) => {
   const user = c.get("user");
 
   if (!user) {
@@ -53,7 +53,7 @@ export const requireAdmin = createMiddleware<{ Variables: Variables }>(async (c,
   await next();
 });
 
-export const requireAuth = createMiddleware<{ Variables: Variables }>(async (c, next) => {
+export const requireAuth = defineMiddleware<{ Variables: Variables }>(async (c, next) => {
   if (!c.get("user")) {
     throw errors.unauthorized();
   }
@@ -61,7 +61,7 @@ export const requireAuth = createMiddleware<{ Variables: Variables }>(async (c, 
   await next();
 });
 
-export const requireOrganization = createMiddleware<{ Variables: Variables }>(async (c, next) => {
+export const requireOrganization = defineMiddleware<{ Variables: Variables }>(async (c, next) => {
   const user = c.get("user");
 
   if (!user) {
@@ -88,7 +88,7 @@ export const requireOrganization = createMiddleware<{ Variables: Variables }>(as
 
 // Requires requireOrganization to run first; checks org-level permissions using shared logic.
 export const requireOrgPermission = (permissions: OrgPermissions) =>
-  createMiddleware<{ Variables: Variables }>(async (c, next) => {
+  defineMiddleware<{ Variables: Variables }>(async (c, next) => {
     if (!hasOrgPermission(c.get("memberRole"), permissions)) {
       throw errors.forbidden();
     }

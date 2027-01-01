@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/otel": "1.0.195",
+    "@ai-sdk/otel": "1.0.211",
     "@langfuse/otel": "6.2.0",
     "@opentelemetry/sdk-trace-node": "2.12.0",
     "ai": "catalog:"

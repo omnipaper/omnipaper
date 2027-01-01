@@ -22,7 +22,7 @@ export const aiAssignParamsSchema = z
       .optional(),
   })
   .refine((fields) => Object.keys(fields).length > 0, {
-    message: "Enable at least one field",
+    error: "Enable at least one field",
   });
 
 export type AiAssignParams = z.infer<typeof aiAssignParamsSchema>;

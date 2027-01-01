@@ -7,7 +7,7 @@ import {
 import { getUserIdByEmail, setUserRole } from "@omnipaper/database/queries/users";
 import { env } from "@omnipaper/env";
 import { Hono } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { auth } from "./auth";
 import type { Variables } from "./context";
 import { errors } from "./errors";
@@ -35,7 +35,7 @@ function isDemoAdmin(user: Variables["user"]): boolean {
 }
 
 // Middleware to enforce a global read-only mode in DEMO_MODE by blocking all write requests except for explicitly allowed endpoints.
-export const demoReadOnly = createMiddleware<{ Variables: Variables }>(async (c, next) => {
+export const demoReadOnly = defineMiddleware<{ Variables: Variables }>(async (c, next) => {
   if (
     env.DEMO_MODE &&
     MUTATING_METHODS.has(c.req.method) &&
