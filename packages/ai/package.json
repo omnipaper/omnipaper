@@ -13,10 +13,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "4.0.119",
-    "@ai-sdk/google": "4.0.138",
-    "@ai-sdk/mistral": "4.0.98",
-    "@ai-sdk/openai": "4.0.133",
+    "@ai-sdk/anthropic": "4.0.129",
+    "@ai-sdk/google": "4.0.149",
+    "@ai-sdk/mistral": "4.0.107",
+    "@ai-sdk/openai": "4.0.145",
     "@omnipaper/logger": "workspace:*",
     "@omnipaper/shared": "workspace:*",
     "ai": "catalog:",

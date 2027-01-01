@@ -16,8 +16,8 @@
     "@omnipaper/ui": "workspace:*",
     "@openpanel/web": "1.5.0",
     "@t3-oss/env-core": "catalog:",
-    "@tanstack/react-query": "5.108.7",
-    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-query": "5.109.0",
+    "@tanstack/react-router": "1.172.1",
     "better-auth": "catalog:",
     "hono": "catalog:",
     "lucide-react": "catalog:",
@@ -29,11 +29,11 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
-    "@tanstack/router-plugin": "1.170.1",
+    "@tanstack/router-plugin": "1.170.3",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react": "6.4.0",
     "typescript": "catalog:",
-    "vite": "8.4.2"
+    "vite": "8.4.6"
   }
 }
