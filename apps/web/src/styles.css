@@ -239,3 +239,36 @@
 .management-page :is([data-slot="input"], [data-slot="select-trigger"]) {
   @apply min-h-9 rounded-lg shadow-none;
 }
+
+/* Page loader: a thin ring with a soft track and an arc that fades into its tail. */
+.page-spinner {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    var(--primary) 300deg,
+    transparent 360deg
+  );
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  animation: page-spinner-turn 0.8s linear infinite;
+}
+.page-spinner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 3px solid color-mix(in oklab, var(--primary) 12%, transparent);
+}
+@keyframes page-spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-spinner {
+    animation-duration: 2.4s;
+  }
+}
