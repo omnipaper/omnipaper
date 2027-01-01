@@ -1,7 +1,11 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { toast } from "sonner";
+import { customPropertyKeys } from "@/features/custom-properties/queries/custom-properties";
+import { documentTypeKeys } from "@/features/document-types/queries/document-types";
 import { documentKeys } from "@/features/documents/queries/documents";
+import { storagePathKeys } from "@/features/storage-paths/queries/storage-paths";
+import { tagKeys } from "@/features/tags/queries/tags";
 import { api } from "@/lib/api";
 import { readApiError } from "@/lib/api-error";
 
@@ -52,6 +56,12 @@ export function useAcceptSuggestion(orgId: string, documentId: string) {
       queryClient.invalidateQueries({ queryKey: suggestionKeys.forDocument(orgId, documentId) });
       queryClient.invalidateQueries({ queryKey: documentKeys.detail({ orgId, id: documentId }) });
       queryClient.invalidateQueries({ queryKey: documentKeys.lists(orgId) });
+      // Accepting a "(new)" value creates the folder, tag or option on the server; without a
+      // fresh list the field cannot find it and shows up empty.
+      queryClient.invalidateQueries({ queryKey: storagePathKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: tagKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: documentTypeKeys.lists(orgId) });
+      queryClient.invalidateQueries({ queryKey: customPropertyKeys.lists(orgId) });
       toast.success("Suggestion applied");
     },
     onError: () => toast.error("Failed to apply suggestion"),
