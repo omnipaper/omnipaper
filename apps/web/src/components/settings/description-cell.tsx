@@ -1,5 +1,5 @@
 import { Button } from "@omnipaper/ui/components/button";
-import { SparklesIcon } from "lucide-react";
+import { BotIcon } from "lucide-react";
 import { useResolveDescriptionProposal } from "@/features/catalog-descriptions/queries/catalog-descriptions";
 import { EMPTY_LABEL, formatRelativeDay } from "@/lib/format";
 
@@ -32,7 +32,7 @@ export function DescriptionCell({ orgId, description, author, proposal }: Descri
       <span className="line-clamp-1">{description}</span>
       {author ? (
         <span className="flex items-center gap-1 text-muted-foreground/70 text-xs">
-          {author.author === "ai" ? <SparklesIcon className="size-3" /> : null}
+          {author.author === "ai" ? <BotIcon className="size-3" /> : null}
           {author.author === "human" ? (author.name ?? "Someone") : "AI"}
           {author.author === "ai" && author.name ? ` · approved by ${author.name}` : ""} ·{" "}
           {formatRelativeDay(author.writtenAt)}
@@ -41,7 +41,7 @@ export function DescriptionCell({ orgId, description, author, proposal }: Descri
       {proposal?.text ? (
         <div className="mt-1.5 flex flex-col gap-1.5 rounded-md border border-dashed p-2">
           <span className="flex items-start gap-1.5 text-foreground text-sm">
-            <SparklesIcon className="mt-0.5 size-3.5 shrink-0" />
+            <BotIcon className="mt-0.5 size-3.5 shrink-0" />
             <span>
               <span className="text-muted-foreground">Proposed: </span>
               {proposal.text}

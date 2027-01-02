@@ -1,7 +1,7 @@
 import { Button } from "@omnipaper/ui/components/button";
 import { Textarea } from "@omnipaper/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2Icon, SparklesIcon, XIcon } from "lucide-react";
+import { Loader2Icon, BotIcon, XIcon } from "lucide-react";
 
 // How long the name must rest before a suggestion is requested, and the shortest name worth one.
 export const DESCRIPTION_SUGGESTION_DELAY_MS = 600;
@@ -69,7 +69,7 @@ export function AiDescriptionField({
             onClick={() => onChange(ghost, "ai")}
             className="inline-flex items-center gap-1 rounded hover:text-foreground"
           >
-            <SparklesIcon className="size-3" aria-hidden="true" />
+            <BotIcon className="size-3" aria-hidden="true" />
             AI suggestion. Press
             <kbd className="rounded border px-1 font-sans text-[10px]">Tab</kbd>
             to use it.
@@ -96,7 +96,7 @@ export function AiDescriptionField({
             {rewritten.isPending ? (
               <Loader2Icon className="size-3 animate-spin" aria-hidden="true" />
             ) : (
-              <SparklesIcon className="size-3" aria-hidden="true" />
+              <BotIcon className="size-3" aria-hidden="true" />
             )}
             {rewritten.isPending ? "Rewriting…" : "Rewrite with AI"}
           </button>
@@ -105,7 +105,7 @@ export function AiDescriptionField({
       {proposal && proposal !== value.trim() ? (
         <div className="flex flex-col gap-2 rounded-md border border-dashed p-2.5 text-sm">
           <span className="flex items-start gap-1.5">
-            <SparklesIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <BotIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>{proposal}</span>
           </span>
           <div className="flex gap-2">

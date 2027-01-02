@@ -10,7 +10,7 @@ import {
 } from "@omnipaper/ui/components/dialog";
 import { Textarea } from "@omnipaper/ui/components/textarea";
 import { useMutation, useQueries } from "@tanstack/react-query";
-import { Loader2Icon, SparklesIcon, XIcon } from "lucide-react";
+import { Loader2Icon, BotIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { DescriptionPatch } from "@/components/settings/ai-description-field";
@@ -44,7 +44,7 @@ export function DescribeMissingButton(props: DescribeMissingProps) {
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        <SparklesIcon />
+        <BotIcon />
         Describe missing ({props.items.length})
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
