@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@omnipaper/ui/components/select";
 import { Switch } from "@omnipaper/ui/components/switch";
-import { PlusIcon, SparklesIcon, TagIcon, XIcon, ZapIcon } from "lucide-react";
+import { PlusIcon, BotIcon, TagIcon, XIcon, ZapIcon } from "lucide-react";
 import { type ReactNode, type SubmitEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { PropertyDefinition } from "@/features/custom-properties/queries/custom-properties";
@@ -366,7 +366,7 @@ export function WorkflowBuilder({
                 <FlowNode
                   icon={
                     action.type === "ai.assignMetadata" ? (
-                      <SparklesIcon className="size-4" />
+                      <BotIcon className="size-4" />
                     ) : (
                       <TagIcon className="size-4" />
                     )

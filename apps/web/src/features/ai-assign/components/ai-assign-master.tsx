@@ -4,7 +4,7 @@ import { Switch } from "@omnipaper/ui/components/switch";
 import { cn } from "@omnipaper/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CheckIcon, SparklesIcon } from "lucide-react";
+import { CheckIcon, BotIcon } from "lucide-react";
 import {
   type AiAssignField,
   aiAssignQuery,
@@ -43,7 +43,7 @@ export function AiAssignMaster({
             enabled ? "rounded-l-md" : "rounded-md",
           )}
         >
-          {enabled ? <CheckIcon /> : <SparklesIcon />}
+          {enabled ? <CheckIcon /> : <BotIcon />}
           AI assign
           <Badge
             variant={enabled ? "secondary" : "outline"}
